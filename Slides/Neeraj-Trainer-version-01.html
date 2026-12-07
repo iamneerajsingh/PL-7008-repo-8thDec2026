@@ -1,0 +1,1681 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="MSRAI_Label_c3feb43e-95d4-42a1-ae97-85d136991a95_AI_Disclosure" content="Made with AI">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trainer Presenter</title>
+<script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
+<style>
+:root{
+  --bg:#1b1c20; --panel:rgba(40,41,47,.95); --panel-2:#3a3b43; --panel-3:#4a4b55;
+  --text:#f4f4f6; --muted:#a8a9b4; --accent:#4fc3f7; --warn:#ffa726; --danger:#ef5350; --ok:#66bb6a;
+  --radius:14px; --shadow:0 6px 24px rgba(0,0,0,.45);
+}
+@media (prefers-color-scheme: dark){ :root{ --bg:#1b1c20; } }
+*{box-sizing:border-box}
+[hidden]{display:none !important}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-family:"Segoe UI",system-ui,sans-serif;overflow:hidden}
+button,select,input{font:inherit;color:inherit}
+.panel{position:fixed;background:var(--panel);border-radius:var(--radius);box-shadow:var(--shadow);padding:8px;z-index:20;backdrop-filter:blur(6px)}
+.btn{background:var(--panel-2);border:1px solid transparent;border-radius:10px;padding:7px 14px;cursor:pointer;white-space:nowrap}
+.btn:hover{background:var(--panel-3)}
+.btn.primary{background:var(--accent);color:#06222e;font-weight:600}
+.btn.primary:hover{filter:brightness(1.1)}
+.btn.ghost{background:transparent;border-color:var(--panel-3)}
+.icon{width:40px;height:40px;padding:0;display:grid;place-items:center;border-radius:10px;border:none;background:var(--panel-2);cursor:pointer}
+.icon:hover{background:var(--panel-3)}
+.icon.active{outline:2px solid var(--accent);background:#2f4b58}
+.icon svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.sep{height:1px;background:var(--panel-3);margin:4px 2px}
+.vsep{width:1px;align-self:stretch;background:var(--panel-3);margin:0 4px}
+select.sel{background:var(--panel-2);border:1px solid var(--panel-3);border-radius:10px;padding:7px 10px}
+select option{background:#2a2b31}
+body:not(.is-board) .board-only{display:none !important}
+
+/* Stage */
+#stageWrap{position:fixed;inset:0;overflow:auto;display:flex}
+#stageWrap.board{overflow:hidden}
+#stage{position:relative;margin:auto;flex:none;box-shadow:0 10px 40px rgba(0,0,0,.5)}
+#stage.board{margin:0;box-shadow:none}
+#stage canvas{position:absolute;top:0;left:0;display:block}
+#pdfCanvas{background:#fff}
+#drawCanvas{touch-action:none;cursor:crosshair}
+#drawCanvas.tool-laser{cursor:none}
+#drawCanvas.tool-eraser{cursor:cell}
+#drawCanvas.tool-hand,#drawCanvas.space{cursor:grab}
+#drawCanvas.tool-stamp,#drawCanvas.tool-icon{cursor:copy}
+/* Azure icons panel */
+#iconPanel{left:76px;top:70px;bottom:76px;width:340px;display:flex;flex-direction:column;gap:7px;padding:10px}
+#iconPanel input[type=search]{background:var(--panel-2);border:1px solid var(--panel-3);border-radius:8px;padding:6px 8px;width:100%}
+#ipList{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:4px;padding-right:2px}
+#ipList .sp-cat{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-top:6px}
+#ipList .ip-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+#ipList .ip-grid button{background:var(--panel-2);border:none;border-radius:8px;cursor:pointer;padding:6px 2px 4px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12px;line-height:1.15;min-height:74px;color:var(--text)}
+#ipList .ip-grid button:hover{background:var(--panel-3)}
+#ipList .ip-grid button.active{outline:2px solid var(--accent);background:#2f4b58}
+#ipList .ip-grid img{width:34px;height:34px;background:#fff;border-radius:6px;padding:2px}
+#ipList .ip-grid span{overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;text-align:center;width:100%}
+#iconPanel .sp-sizes{display:flex;gap:4px;flex:1}
+#iconPanel .sp-sizes button{flex:1;padding:5px 0}
+#iconPanel .sp-sizes button.active{outline:2px solid var(--accent)}
+#iconPanel .ip-foot{display:flex;gap:6px;flex-wrap:wrap}
+#iconPanel .ip-foot .btn{padding:5px 9px;font-size:12.5px}
+#iconPanel .ip-src{background:var(--panel-2);border-radius:8px;padding:6px 9px}
+#iconPanel .ip-src summary{cursor:pointer;font-size:13px;font-weight:600}
+#iconPanel .ip-src ul{margin:6px 0;padding-inline-start:18px;display:flex;flex-direction:column;gap:4px;font-size:13px}
+#iconPanel .ip-src a{color:#9cd2ff;text-decoration:underline;text-underline-offset:2px}
+#iconPanel .ip-src a:hover{color:#fff}
+/* Stickers panel */
+#stampPanel{left:76px;bottom:76px;width:318px;max-height:calc(100vh - 160px);overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding:10px}
+#stampPanel .sp-cat{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-top:4px}
+#stampPanel .sp-grid{display:grid;grid-template-columns:repeat(8,1fr);gap:3px}
+#stampPanel .sp-grid button{height:34px;border:none;border-radius:8px;background:var(--panel-2);cursor:pointer;font:20px "Segoe UI Emoji","Segoe UI Symbol","Segoe UI",sans-serif;padding:0;display:grid;place-items:center}
+#stampPanel .sp-grid button:hover{background:var(--panel-3)}
+#stampPanel .sp-grid button.active{outline:2px solid var(--accent);background:#2f4b58}
+#stampPanel .sp-sizes{display:flex;gap:4px}
+#stampPanel .sp-sizes button{flex:1;padding:5px 0}
+#stampPanel .sp-sizes button.active{outline:2px solid var(--accent)}
+#stampPanel input[type=text]{flex:1;min-width:0;background:var(--panel-2);border:1px solid var(--panel-3);border-radius:8px;padding:6px 8px}
+#timerPanel :focus-visible,#saveMenu :focus-visible,#btnSave:focus-visible,#stampPanel :focus-visible,#iconPanel :focus-visible,#tools [data-tool]:focus-visible{outline:2px solid #fff;outline-offset:2px;box-shadow:0 0 0 4px #0078d4}
+#stampPanel ::placeholder,#iconPanel ::placeholder{color:var(--muted);opacity:1}
+#stampPanel .sp-hint,#iconPanel .sp-hint{font-size:12px;color:var(--muted);line-height:1.4}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+@media (prefers-reduced-motion: reduce){
+  .t-display[data-state="done"],.bt-time[data-state="done"],#tMini[data-state="done"]{animation:none;text-decoration:underline;text-underline-offset:4px}
+  #toast,.t-bar div,.bt-bar div{transition:none}
+}
+@media (forced-colors: active){
+  #stampPanel .sp-grid button.active,#ipList .ip-grid button.active,#stampPanel .sp-sizes button.active,#iconPanel .sp-sizes button.active,#tools [data-tool].active{outline:3px solid Highlight}
+  #ipList .ip-grid img{forced-color-adjust:none}
+}
+#colorPanel{left:76px;top:50%;transform:translateY(-50%);width:300px;max-height:calc(100vh - 40px);overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding:10px}
+#colorPanel .cp-grid{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+#colorPanel .cp-grid button{display:flex;align-items:center;gap:8px;background:var(--panel-2);border:none;border-radius:8px;padding:6px 8px;cursor:pointer;font-size:13px;text-align:start;min-height:34px}
+#colorPanel .cp-grid button:hover{background:var(--panel-3)}
+#colorPanel .cp-grid button.active{outline:2px solid var(--accent);background:#2f4b58}
+#colorPanel .cp-chip{width:22px;height:22px;border-radius:50%;flex:none;border:2px solid #fff;box-shadow:0 0 0 1px #000}
+#colorPanel .sp-cat{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-top:4px}
+#colorPanel :focus-visible,#btnColors:focus-visible{outline:2px solid #fff;outline-offset:2px;box-shadow:0 0 0 4px #0078d4}
+@media (forced-colors: active){ #colorPanel .cp-grid button.active{outline:3px solid Highlight} #colorPanel .cp-chip{forced-color-adjust:none} }
+#btnColors svg{stroke-width:1.8}
+#spPreview{font:22px "Segoe UI Emoji","Segoe UI Symbol","Segoe UI",sans-serif;min-width:34px;text-align:center}
+#drawCanvas.panning{cursor:grabbing}
+#emptyHint{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:#6b6d78;pointer-events:none;font-size:18px;padding:40px;line-height:1.7}
+#emptyHint b{color:#3a3b43;font-size:28px;display:block;margin-bottom:6px}
+#emptyHint kbd{color:#333;background:#f1f2f5;border-color:#d5d7de}
+body.board-dark #emptyHint{color:#c8cad3}
+body.board-dark #emptyHint b{color:#ffffff}
+#btnTheme[aria-pressed="true"]{outline:2px solid var(--accent)}
+#btnTheme:focus-visible{outline:2px solid #fff;outline-offset:2px;box-shadow:0 0 0 4px #0078d4}
+
+/* Top bar */
+#topBar{top:12px;left:50%;transform:translateX(-50%);display:flex;gap:8px;align-items:center;z-index:45}
+#fileSelect{min-width:300px;max-width:36vw}
+
+/* Save menu */
+#saveWrap{position:relative}
+#saveMenu{position:absolute;top:calc(100% + 10px);right:0;background:#2a2b31;border-radius:12px;box-shadow:var(--shadow);padding:6px;min-width:330px;display:flex;flex-direction:column;z-index:40;max-height:calc(100vh - 90px);overflow-y:auto}
+#saveMenu button{background:none;border:none;text-align:start;padding:9px 12px;border-radius:8px;cursor:pointer;display:flex;justify-content:space-between;gap:16px}
+#saveMenu button:hover{background:var(--panel-3)}
+#saveMenu .hint{color:var(--muted);font-size:12px}
+#saveMenu .sep{margin:4px 6px}
+#saveMenu .head{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);padding:6px 12px 2px}
+
+/* Tools */
+#tools{left:12px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:6px;max-height:calc(100vh - 24px);overflow-y:auto}
+.swatch{width:40px;height:28px;border-radius:9px;border:2px solid transparent;cursor:pointer;flex:none}
+.swatch.active{border-color:#fff;box-shadow:0 0 0 2px var(--accent)}
+#customColor{width:40px;height:28px;border:none;padding:0;background:none;cursor:pointer;flex:none}
+
+/* Pages panel */
+#pagesPanel{left:76px;top:70px;bottom:76px;width:220px;display:flex;flex-direction:column;gap:8px}
+.pp-head{display:flex;align-items:center;justify-content:space-between}
+.pp-head b{font-size:14px}
+.pp-actions{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.pp-actions .btn{padding:6px 8px;font-size:13px}
+.pp-actions .wide{grid-column:span 2}
+#ppList{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding:4px}
+.thumb{position:relative;background:none;border:2px solid transparent;border-radius:10px;padding:0;cursor:pointer;display:block}
+.thumb canvas{width:100%;height:auto;min-height:60px;display:block;border-radius:8px;background:#fff}
+.thumb span{position:absolute;left:6px;bottom:6px;background:rgba(0,0,0,.65);color:#fff;font-size:12px;border-radius:6px;padding:1px 7px}
+.thumb.active{border-color:var(--accent)}
+.thumb:hover{border-color:var(--panel-3)}
+
+/* Size */
+#sizePanel{bottom:12px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:8px 14px}
+#sizeDot{width:30px;height:30px;display:grid;place-items:center}
+#sizeDot span{border-radius:50%;background:var(--warn);display:block}
+#sizeRange{width:180px;accent-color:var(--accent)}
+#sizeNum{width:56px;background:#fff;color:#111;border:none;border-radius:8px;padding:5px 8px;text-align:center}
+
+/* Nav */
+#navPanel{bottom:12px;right:12px;display:flex;align-items:center;gap:6px}
+#navPanel .icon{width:36px;height:36px}
+#pageInput{width:52px;text-align:center;background:var(--panel-2);border:1px solid var(--panel-3);border-radius:8px;padding:5px}
+#zoomLbl{min-width:48px;text-align:center;color:var(--muted);font-size:13px}
+.muted{color:var(--muted)}
+
+/* Timer panel */
+#timerPanel{top:12px;right:12px;width:280px;padding:10px 12px;user-select:none}
+.tp-head{display:flex;align-items:center;gap:8px;cursor:move;margin-bottom:4px}
+.tp-head .grip{color:var(--muted);letter-spacing:-2px}
+#clock{font:600 15px Consolas,monospace;flex:1;text-align:center}
+#tpCollapse{width:28px;height:28px}
+.t-display{font:700 46px Consolas,"Cascadia Mono",monospace;text-align:center;font-variant-numeric:tabular-nums;line-height:1.1;padding:2px 0}
+.t-sub{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:6px}
+.t-bar,.bt-bar{height:6px;background:var(--panel-3);border-radius:4px;overflow:hidden}
+.t-bar div,.bt-bar div{height:100%;width:100%;background:var(--accent);transition:width .25s linear}
+[data-state="warn"] .t-bar div,[data-state="warn"] .bt-bar div{background:var(--warn)}
+[data-state="done"] .t-bar div,[data-state="done"] .bt-bar div{background:var(--danger)}
+.t-display[data-state="warn"],.bt-time[data-state="warn"]{color:var(--warn)}
+.t-display[data-state="done"],.bt-time[data-state="done"]{color:var(--danger);animation:blink 1s steps(2,start) infinite}
+#timerPanel[data-state="done"]{box-shadow:0 0 0 3px var(--danger),var(--shadow)}
+@keyframes blink{to{opacity:.35}}
+.tp-body{display:flex;flex-direction:column;gap:7px;margin-top:9px}
+.row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.row .btn{padding:6px 10px}
+.presets button{flex:1;min-width:34px;background:var(--panel-2);border:none;border-radius:8px;padding:5px 0;cursor:pointer;font-size:13px}
+.presets button:hover{background:var(--panel-3)}
+.tp-body input[type=number],.tp-body input[type=time],.tp-body input[type=text]{background:var(--panel-2);border:1px solid var(--panel-3);border-radius:8px;padding:5px 7px}
+.tp-body input[type=number]{width:62px}
+.tp-body input[type=text]{flex:1;min-width:0}
+.chk{display:flex;align-items:center;gap:5px;font-size:13px;flex:1}
+.lbl{font-size:12px;color:var(--muted);width:38px}
+#timerPanel.collapsed .tp-body{display:none}
+#tpMin{width:28px;height:28px}
+#tMini{background:none;border:none;padding:0 2px;color:inherit;border-radius:6px;display:none;font:700 19px Consolas,"Cascadia Mono",monospace;font-variant-numeric:tabular-nums;cursor:pointer}
+#tMini[data-state="warn"]{color:var(--warn)}
+#tMini[data-state="done"]{color:var(--danger);animation:blink 1s steps(2,start) infinite}
+#timerPanel.mini{width:auto;padding:5px 8px}
+#timerPanel.mini .tp-head{margin-bottom:0;gap:6px}
+#timerPanel.mini #clock,#timerPanel.mini #tpCollapse,#timerPanel.mini .t-display,#timerPanel.mini .t-sub,#timerPanel.mini .t-bar,#timerPanel.mini .tp-body{display:none}
+#timerPanel.mini #tMini{display:inline}
+#timerPanel.mini #tpMin{width:26px;height:26px}
+
+/* Big timer */
+#bigTimer{position:fixed;inset:0;z-index:50;background:rgba(10,10,14,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}
+.bt-label{font-size:clamp(28px,5vw,64px);font-weight:600}
+.bt-time{font:700 clamp(90px,22vw,340px) Consolas,"Cascadia Mono",monospace;font-variant-numeric:tabular-nums;line-height:1}
+.bt-ends{font-size:clamp(18px,2.4vw,30px);color:var(--muted)}
+.bt-bar{width:min(70vw,900px);height:10px}
+.bt-ctrl{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap;justify-content:center}
+.bt-ctrl .btn{font-size:17px;padding:10px 20px}
+
+/* Help */
+#help{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.6);display:grid;place-items:center}
+#help .card{background:#26272d;border-radius:16px;padding:22px 28px;max-width:820px;box-shadow:var(--shadow)}
+#help h2{margin:0 0 12px}
+#help table{border-collapse:collapse;font-size:14px}
+#help td{padding:4px 14px 4px 0;vertical-align:top}
+kbd{background:var(--panel-2);border:1px solid var(--panel-3);border-radius:5px;padding:1px 6px;font-family:Consolas,monospace;font-size:12px}
+
+#toast{position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:#111;color:#fff;padding:10px 18px;border-radius:10px;z-index:70;box-shadow:var(--shadow);opacity:0;transition:opacity .25s;pointer-events:none;max-width:80vw;text-align:center}
+#toast.show{opacity:1}
+#dropZone{position:fixed;inset:0;z-index:80;border:4px dashed var(--accent);background:rgba(79,195,247,.12);display:grid;place-items:center;font-size:28px;pointer-events:none}
+#frameBanner{position:fixed;top:70px;left:50%;transform:translateX(-50%);z-index:45;background:#5a3b00;color:#fff;border:1px solid var(--warn);border-radius:12px;padding:10px 14px;display:flex;gap:12px;align-items:center;max-width:90vw;box-shadow:var(--shadow)}
+#btnShowUI{position:fixed;bottom:12px;left:12px;z-index:30;opacity:.35}
+#btnShowUI:hover{opacity:1}
+body:not(.hide-ui) #btnShowUI{display:none}
+body.hide-ui .ui{display:none !important}
+</style>
+</head>
+<body class="is-board">
+
+<div id="stageWrap" class="board">
+  <div id="stage" class="board">
+    <canvas id="pdfCanvas"></canvas>
+    <canvas id="drawCanvas" class="tool-pen"></canvas>
+    <div id="emptyHint"><div><b>Infinite whiteboard</b>Draw anywhere — the board keeps going in every direction.<br>Scroll or hold <kbd>Space</kbd> and drag to move around · <kbd>Ctrl</kbd> + scroll to zoom<br>Add pages with <kbd>N</kbd> or the Pages panel (<kbd>G</kbd>) · open PDFs from the top bar · <kbd>?</kbd> for all shortcuts</div></div>
+  </div>
+</div>
+
+<div id="frameBanner" hidden>
+  <span>You are viewing a preview. Choose folder and Save are blocked here — download <b>trainer-presenter.html</b> and open it from your computer in Edge or Chrome.</span>
+  <button class="btn" id="frameClose">OK</button>
+</div>
+
+<!-- Top bar -->
+<div id="topBar" class="panel ui">
+  <button id="btnFolder" class="btn">Choose folder</button>
+  <select id="fileSelect" class="sel" aria-label="PDF in folder"><option value="">No folder selected</option></select>
+  <button id="btnOpen" class="btn" title="Open a PDF or a saved whiteboard file">Open file</button>
+  <button id="btnBoard" class="btn ghost" title="Whiteboard / back to PDF (W)">Whiteboard</button>
+  <div id="saveWrap">
+    <button id="btnSave" class="btn primary" title="Save (Ctrl+S)" aria-haspopup="true" aria-expanded="false" aria-controls="saveMenu">Save <span aria-hidden="true">▾</span></button>
+    <div id="saveMenu" role="group" aria-label="Save options" hidden>
+      <div class="head">This page</div>
+      <button data-act="png" aria-keyshortcuts="Control+Alt+S">Image <span class="hint">PNG · Ctrl+Alt+S</span></button>
+      <button data-act="pdf-page">PDF <span class="hint">one page</span></button>
+      <button data-act="copy">Copy to clipboard <span class="hint">paste into Teams / PPT</span></button>
+      <div class="sep"></div>
+      <div class="head">All pages</div>
+      <button data-act="pdf-all" id="actAll">All pages as PDF <span class="hint">Ctrl+S</span></button>
+      <button data-act="pdf-drawn" id="actDrawn">Only PDF pages I drew on <span class="hint">PDF</span></button>
+      <button data-act="pdf-board" id="actBoard">All whiteboard pages <span class="hint">PDF</span></button>
+      <div class="sep"></div>
+      <button data-act="wb-json">Editable whiteboard file <span class="hint">reopen with Open file</span></button>
+    </div>
+  </div>
+  <input type="file" id="folderInput" webkitdirectory multiple hidden>
+  <input type="file" id="fileInput" accept=".pdf,application/pdf,.json,application/json" multiple hidden>
+</div>
+
+<!-- Left toolbar -->
+<div id="tools" class="panel ui">
+  <button class="icon active" data-tool="pen" title="Pen (P)"><svg viewBox="0 0 24 24"><path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M14 7l3 3"/></svg></button>
+  <button class="icon" data-tool="hl" title="Highlighter (H)"><svg viewBox="0 0 24 24"><path d="M9 15l-4 5h6l1-2"/><path d="M9 15l7-10 4 3-7 10z"/><path d="M14 21h6"/></svg></button>
+  <button class="icon" data-tool="rect" title="Rectangle (R)"><svg viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12" rx="1"/></svg></button>
+  <button class="icon" data-tool="ellipse" title="Circle / ellipse (O)"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="8" ry="6"/></svg></button>
+  <button class="icon" data-tool="arrow" title="Arrow (A)"><svg viewBox="0 0 24 24"><path d="M5 19L19 5"/><path d="M10 5h9v9"/></svg></button>
+  <button class="icon" data-tool="laser" title="Laser pointer (L)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button>
+  <button class="icon" data-tool="eraser" title="Eraser (E)"><svg viewBox="0 0 24 24"><path d="M8 20h12"/><path d="M5 15l9-9 5 5-7 7H8z"/></svg></button>
+  <button class="icon" data-tool="stamp" title="Emoji, symbols, and text (S)" aria-label="Emoji, symbols, and text" aria-keyshortcuts="S" aria-controls="stampPanel"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5s1.3 2 3.5 2 3.5-2 3.5-2"/><path d="M9 9.5h.01M15 9.5h.01"/></svg></button>
+  <button class="icon" data-tool="icon" title="Azure icons (I)" aria-label="Azure icons" aria-keyshortcuts="I" aria-controls="iconPanel"><svg viewBox="0 0 24 24"><path d="M7 18a4 4 0 01-.5-8 6 6 0 0111.3-1.5A4.5 4.5 0 0117.5 18z"/></svg></button>
+  <button class="icon" data-tool="hand" title="Move around (V, or hold Space)"><svg viewBox="0 0 24 24"><path d="M12 2v20M2 12h20"/><path d="M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3"/></svg></button>
+  <div class="sep"></div>
+  <button class="swatch" data-color="#f44336" style="background:#f44336" title="Red (1)"></button>
+  <button class="swatch" data-color="#43c463" style="background:#43c463" title="Green (2)"></button>
+  <button class="swatch" data-color="#2f80ff" style="background:#2f80ff" title="Blue (3)"></button>
+  <button class="swatch" data-color="#fdd835" style="background:#fdd835" title="Yellow (4)"></button>
+  <button class="swatch active" data-color="#ffa726" style="background:#ffa726" title="Orange (5)"></button>
+  <button class="swatch" data-color="#111111" style="background:#111111" title="Black (6)"></button>
+  <input type="color" id="customColor" value="#9c27b0" title="Custom colour">
+  <button class="icon" id="btnColors" title="More colors (K)" aria-label="More colors" aria-haspopup="dialog" aria-expanded="false" aria-controls="colorPanel" aria-keyshortcuts="K"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 100 18c1.2 0 1.8-.8 1.8-1.7 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-.9.8-1.7 1.7-1.7H16a5 5 0 005-5C21 6.6 17 3 12 3z"/><circle cx="7.5" cy="11" r="1.3" fill="currentColor"/><circle cx="10.5" cy="7" r="1.3" fill="currentColor"/><circle cx="15" cy="7.5" r="1.3" fill="currentColor"/></svg></button>
+  <div class="sep"></div>
+  <button class="icon" id="btnUndo" title="Undo (Ctrl+Z)"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 010 10h-3"/></svg></button>
+  <button class="icon" id="btnRedo" title="Redo (Ctrl+Y)"><svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H9a5 5 0 000 10h3"/></svg></button>
+  <button class="icon" id="btnClear" title="Clear this page (C)"><svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>
+</div>
+
+<!-- Pages panel -->
+<div id="pagesPanel" class="panel ui" hidden>
+  <div class="pp-head"><b id="ppTitle">Whiteboard pages</b><button class="icon" id="ppClose" title="Close (G)" style="width:28px;height:28px"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="pp-actions board-only">
+    <button class="btn primary wide" id="ppAdd">+ New page</button>
+    <button class="btn" id="ppDup">Duplicate</button>
+    <button class="btn" id="ppDel">Delete</button>
+    <select id="bgSelect" class="sel wide" aria-label="Background"><option value="dots">Background: dots</option><option value="grid">Background: grid</option><option value="lines">Background: lines</option><option value="plain">Background: plain</option></select>
+    <button class="btn wide" id="ppFresh" title="Remove all whiteboard pages and start again">Start a new whiteboard</button>
+  </div>
+  <div id="ppList"></div>
+</div>
+
+<!-- Pen size -->
+<div id="sizePanel" class="panel ui">
+  <div id="sizeDot"><span></span></div>
+  <input type="range" id="sizeRange" min="1" max="40" value="6" aria-label="Pen size">
+  <input type="number" id="sizeNum" min="1" max="40" value="6" aria-label="Pen size value">
+</div>
+
+<!-- Navigation and view -->
+<div id="navPanel" class="panel ui">
+  <button class="icon" id="btnPages" title="Pages (G)"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1"/><rect x="13" y="4" width="7" height="7" rx="1"/><rect x="4" y="13" width="7" height="7" rx="1"/><rect x="13" y="13" width="7" height="7" rx="1"/></svg></button>
+  <div class="vsep"></div>
+  <button class="icon" id="btnZoomOut" title="Zoom out (-)"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+  <span id="zoomLbl">100%</span>
+  <button class="icon" id="btnZoomIn" title="Zoom in (+)"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+  <button class="icon" id="btnFit" title="Fit (0) — on the whiteboard, shows everything you drew"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+  <div class="vsep"></div>
+  <button class="icon" id="btnPrev" title="Previous page (Left / PageUp)"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+  <input id="pageInput" value="1" aria-label="Page number"><span class="muted">/ <span id="pageCount">1</span></span>
+  <button class="icon" id="btnNext" title="Next page (Right / PageDown)"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+  <button class="icon board-only" id="btnAddPage" title="New whiteboard page (N)"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M12 9v6M9 12h6"/></svg></button>
+  <div class="vsep"></div>
+  <button type="button" class="icon board-only" id="btnTheme" title="Switch to blackboard (D)" aria-label="Blackboard" aria-pressed="false" aria-keyshortcuts="D"><svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 019.5 4a8 8 0 1010.5 10.5z"/></svg></button>
+  <button class="icon" id="btnFull" title="Full screen (F)"><svg viewBox="0 0 24 24"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/></svg></button>
+  <button class="icon" id="btnHideUI" title="Hide toolbars (U)"><svg viewBox="0 0 24 24"><path d="M3 3l18 18"/><path d="M10.6 6.1A9.8 9.8 0 0112 6c5 0 9 6 9 6a17 17 0 01-2.6 3.3M6.3 7.6C4.2 9.1 3 12 3 12s4 6 9 6c1.3 0 2.5-.3 3.6-.8"/></svg></button>
+  <button class="icon" id="btnHelp" title="Keyboard shortcuts (?)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 114 2c-1 .6-1.5 1.2-1.5 2.5M12 17h.01"/></svg></button>
+</div>
+<button class="icon" id="btnShowUI" title="Show toolbars (U)"><svg viewBox="0 0 24 24"><path d="M3 12s4-6 9-6 9 6 9 6-4 6-9 6-9-6-9-6z"/><circle cx="12" cy="12" r="3"/></svg></button>
+
+
+<!-- More colors -->
+<div id="colorPanel" class="panel ui" role="dialog" aria-labelledby="cpTitle" hidden>
+  <div class="pp-head"><b id="cpTitle">More colors</b><button type="button" class="icon" id="cpClose" title="Close" aria-label="Close more colors" style="width:28px;height:28px"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="sp-cat" aria-hidden="true">For white pages and the whiteboard</div>
+  <div class="cp-grid" role="group" aria-label="For white pages and the whiteboard"><button type="button" data-pcolor="#0f6cbd" aria-pressed="false"><span class="cp-chip" style="background:#0F6CBD"></span>Blue</button><button type="button" data-pcolor="#003a70" aria-pressed="false"><span class="cp-chip" style="background:#003A70"></span>Navy</button><button type="button" data-pcolor="#c50f1f" aria-pressed="false"><span class="cp-chip" style="background:#C50F1F"></span>Red</button><button type="button" data-pcolor="#750b1c" aria-pressed="false"><span class="cp-chip" style="background:#750B1C"></span>Dark red</button><button type="button" data-pcolor="#107c10" aria-pressed="false"><span class="cp-chip" style="background:#107C10"></span>Green</button><button type="button" data-pcolor="#0b5a08" aria-pressed="false"><span class="cp-chip" style="background:#0B5A08"></span>Dark green</button><button type="button" data-pcolor="#00666d" aria-pressed="false"><span class="cp-chip" style="background:#00666D"></span>Teal</button><button type="button" data-pcolor="#5c2e91" aria-pressed="false"><span class="cp-chip" style="background:#5C2E91"></span>Purple</button><button type="button" data-pcolor="#a0006a" aria-pressed="false"><span class="cp-chip" style="background:#A0006A"></span>Magenta</button><button type="button" data-pcolor="#b33f00" aria-pressed="false"><span class="cp-chip" style="background:#B33F00"></span>Orange</button><button type="button" data-pcolor="#7a4a26" aria-pressed="false"><span class="cp-chip" style="background:#7A4A26"></span>Brown</button><button type="button" data-pcolor="#616161" aria-pressed="false"><span class="cp-chip" style="background:#616161"></span>Gray</button><button type="button" data-pcolor="#000000" aria-pressed="false"><span class="cp-chip" style="background:#000000"></span>Black</button></div>
+  <div class="sp-cat" aria-hidden="true">For dark slides</div>
+  <div class="cp-grid" role="group" aria-label="For dark slides"><button type="button" data-pcolor="#ffffff" aria-pressed="false"><span class="cp-chip" style="background:#FFFFFF"></span>White</button><button type="button" data-pcolor="#ffe047" aria-pressed="false"><span class="cp-chip" style="background:#FFE047"></span>Yellow</button><button type="button" data-pcolor="#82c7ff" aria-pressed="false"><span class="cp-chip" style="background:#82C7FF"></span>Light blue</button><button type="button" data-pcolor="#9fd89f" aria-pressed="false"><span class="cp-chip" style="background:#9FD89F"></span>Light green</button><button type="button" data-pcolor="#f7adda" aria-pressed="false"><span class="cp-chip" style="background:#F7ADDA"></span>Pink</button><button type="button" data-pcolor="#ffb27a" aria-pressed="false"><span class="cp-chip" style="background:#FFB27A"></span>Peach</button><button type="button" data-pcolor="#c9b6f2" aria-pressed="false"><span class="cp-chip" style="background:#C9B6F2"></span>Lavender</button><button type="button" data-pcolor="#7fe3e8" aria-pressed="false"><span class="cp-chip" style="background:#7FE3E8"></span>Aqua</button></div>
+</div>
+
+<!-- Emoji, symbols & text -->
+<div id="stampPanel" class="panel ui" role="dialog" aria-labelledby="spTitle" hidden>
+  <div class="pp-head"><b id="spTitle">Emoji, symbols, and text</b><button class="icon" id="spClose" title="Close" aria-label="Close emoji, symbols, and text" style="width:28px;height:28px"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="sp-hint" id="spHelp">Select an item, then click the page to place it, or select <b>Place in center</b>. Symbols and text use the current color. Press Ctrl+Z to undo or use the eraser to remove.</div>
+  <div class="row"><span id="spPreview" role="img" aria-label="Selected: Thumbs up">👍</span><div class="sp-sizes" role="group" aria-label="Size" style="flex:1"><button type="button" class="btn" data-ssize="32" aria-label="Small" aria-pressed="false">S</button><button type="button" class="btn active" data-ssize="56" aria-label="Medium" aria-pressed="true">M</button><button type="button" class="btn" data-ssize="96" aria-label="Large" aria-pressed="false">L</button><button type="button" class="btn" data-ssize="160" aria-label="Extra large" aria-pressed="false">XL</button></div></div>
+  <button type="button" class="btn" id="spPlace">Place in center</button>
+  <label class="sp-cat" for="spText">Your own text</label>
+  <div class="row"><input type="text" id="spText" maxlength="60" placeholder="For example: Back at 11:30"><button type="button" class="btn" id="spUse">Use text</button></div>
+    <div class="sp-cat" aria-hidden="true">Reactions</div>
+    <div class="sp-grid" role="group" aria-label="Reactions"><button type="button" data-stamp="👍" title="Thumbs up" aria-label="Thumbs up" aria-pressed="false">👍</button><button type="button" data-stamp="👏" title="Clapping" aria-label="Clapping" aria-pressed="false">👏</button><button type="button" data-stamp="🙌" title="Raised hands" aria-label="Raised hands" aria-pressed="false">🙌</button><button type="button" data-stamp="🎉" title="Celebration" aria-label="Celebration" aria-pressed="false">🎉</button><button type="button" data-stamp="😀" title="Smile" aria-label="Smile" aria-pressed="false">😀</button><button type="button" data-stamp="😂" title="Laughing" aria-label="Laughing" aria-pressed="false">😂</button><button type="button" data-stamp="😮" title="Surprised" aria-label="Surprised" aria-pressed="false">😮</button><button type="button" data-stamp="🤔" title="Thinking" aria-label="Thinking" aria-pressed="false">🤔</button><button type="button" data-stamp="❤️" title="Heart" aria-label="Heart" aria-pressed="false">❤️</button><button type="button" data-stamp="🔥" title="Fire" aria-label="Fire" aria-pressed="false">🔥</button><button type="button" data-stamp="💯" title="One hundred" aria-label="One hundred" aria-pressed="false">💯</button><button type="button" data-stamp="👀" title="Eyes" aria-label="Eyes" aria-pressed="false">👀</button><button type="button" data-stamp="🙏" title="Thank you" aria-label="Thank you" aria-pressed="false">🙏</button><button type="button" data-stamp="💪" title="Strong" aria-label="Strong" aria-pressed="false">💪</button><button type="button" data-stamp="😎" title="Cool" aria-label="Cool" aria-pressed="false">😎</button><button type="button" data-stamp="🥳" title="Party" aria-label="Party" aria-pressed="false">🥳</button></div>
+    <div class="sp-cat" aria-hidden="true">Classroom</div>
+    <div class="sp-grid" role="group" aria-label="Classroom"><button type="button" data-stamp="💡" title="Idea" aria-label="Idea" aria-pressed="false">💡</button><button type="button" data-stamp="❓" title="Question" aria-label="Question" aria-pressed="false">❓</button><button type="button" data-stamp="❗" title="Important" aria-label="Important" aria-pressed="false">❗</button><button type="button" data-stamp="⚠️" title="Warning" aria-label="Warning" aria-pressed="false">⚠️</button><button type="button" data-stamp="📌" title="Pin" aria-label="Pin" aria-pressed="false">📌</button><button type="button" data-stamp="📝" title="Notes" aria-label="Notes" aria-pressed="false">📝</button><button type="button" data-stamp="📚" title="Books" aria-label="Books" aria-pressed="false">📚</button><button type="button" data-stamp="🎯" title="Goal" aria-label="Goal" aria-pressed="false">🎯</button><button type="button" data-stamp="⏰" title="Alarm clock" aria-label="Alarm clock" aria-pressed="false">⏰</button><button type="button" data-stamp="☕" title="Coffee break" aria-label="Coffee break" aria-pressed="false">☕</button><button type="button" data-stamp="🍽️" title="Lunch" aria-label="Lunch" aria-pressed="false">🍽️</button><button type="button" data-stamp="🧪" title="Lab" aria-label="Lab" aria-pressed="false">🧪</button><button type="button" data-stamp="💻" title="Laptop" aria-label="Laptop" aria-pressed="false">💻</button><button type="button" data-stamp="☁️" title="Cloud" aria-label="Cloud" aria-pressed="false">☁️</button><button type="button" data-stamp="🔒" title="Locked" aria-label="Locked" aria-pressed="false">🔒</button><button type="button" data-stamp="🔑" title="Key" aria-label="Key" aria-pressed="false">🔑</button><button type="button" data-stamp="🤖" title="Robot" aria-label="Robot" aria-pressed="false">🤖</button><button type="button" data-stamp="🧠" title="Brain" aria-label="Brain" aria-pressed="false">🧠</button><button type="button" data-stamp="⭐" title="Star" aria-label="Star" aria-pressed="false">⭐</button><button type="button" data-stamp="🏆" title="Trophy" aria-label="Trophy" aria-pressed="false">🏆</button><button type="button" data-stamp="🚀" title="Rocket" aria-label="Rocket" aria-pressed="false">🚀</button><button type="button" data-stamp="🛑" title="Stop" aria-label="Stop" aria-pressed="false">🛑</button><button type="button" data-stamp="✅" title="Done" aria-label="Done" aria-pressed="false">✅</button><button type="button" data-stamp="❌" title="Wrong" aria-label="Wrong" aria-pressed="false">❌</button></div>
+    <div class="sp-cat" aria-hidden="true">Checks and marks</div>
+    <div class="sp-grid" role="group" aria-label="Checks and marks"><button type="button" data-stamp="✓" title="Check mark" aria-label="Check mark" aria-pressed="false">✓</button><button type="button" data-stamp="✔" title="Heavy check mark" aria-label="Heavy check mark" aria-pressed="false">✔</button><button type="button" data-stamp="✗" title="Cross" aria-label="Cross" aria-pressed="false">✗</button><button type="button" data-stamp="✘" title="Heavy cross" aria-label="Heavy cross" aria-pressed="false">✘</button><button type="button" data-stamp="☐" title="Empty box" aria-label="Empty box" aria-pressed="false">☐</button><button type="button" data-stamp="☑" title="Checked box" aria-label="Checked box" aria-pressed="false">☑</button><button type="button" data-stamp="☒" title="Crossed box" aria-label="Crossed box" aria-pressed="false">☒</button><button type="button" data-stamp="★" title="Filled star" aria-label="Filled star" aria-pressed="false">★</button><button type="button" data-stamp="☆" title="Outline star" aria-label="Outline star" aria-pressed="false">☆</button><button type="button" data-stamp="●" title="Filled circle" aria-label="Filled circle" aria-pressed="false">●</button><button type="button" data-stamp="○" title="Outline circle" aria-label="Outline circle" aria-pressed="false">○</button><button type="button" data-stamp="■" title="Filled square" aria-label="Filled square" aria-pressed="false">■</button><button type="button" data-stamp="□" title="Outline square" aria-label="Outline square" aria-pressed="false">□</button><button type="button" data-stamp="◆" title="Diamond" aria-label="Diamond" aria-pressed="false">◆</button><button type="button" data-stamp="▲" title="Up triangle" aria-label="Up triangle" aria-pressed="false">▲</button><button type="button" data-stamp="▼" title="Down triangle" aria-label="Down triangle" aria-pressed="false">▼</button></div>
+    <div class="sp-cat" aria-hidden="true">Arrows</div>
+    <div class="sp-grid" role="group" aria-label="Arrows"><button type="button" data-stamp="→" title="Right arrow" aria-label="Right arrow" aria-pressed="false">→</button><button type="button" data-stamp="←" title="Left arrow" aria-label="Left arrow" aria-pressed="false">←</button><button type="button" data-stamp="↑" title="Up arrow" aria-label="Up arrow" aria-pressed="false">↑</button><button type="button" data-stamp="↓" title="Down arrow" aria-label="Down arrow" aria-pressed="false">↓</button><button type="button" data-stamp="↗" title="Up-right arrow" aria-label="Up-right arrow" aria-pressed="false">↗</button><button type="button" data-stamp="↘" title="Down-right arrow" aria-label="Down-right arrow" aria-pressed="false">↘</button><button type="button" data-stamp="↔" title="Left-right arrow" aria-label="Left-right arrow" aria-pressed="false">↔</button><button type="button" data-stamp="↕" title="Up-down arrow" aria-label="Up-down arrow" aria-pressed="false">↕</button><button type="button" data-stamp="⇒" title="Implies" aria-label="Implies" aria-pressed="false">⇒</button><button type="button" data-stamp="⇐" title="Implied by" aria-label="Implied by" aria-pressed="false">⇐</button><button type="button" data-stamp="⇔" title="If and only if" aria-label="If and only if" aria-pressed="false">⇔</button><button type="button" data-stamp="⟶" title="Long right arrow" aria-label="Long right arrow" aria-pressed="false">⟶</button><button type="button" data-stamp="↻" title="Refresh clockwise" aria-label="Refresh clockwise" aria-pressed="false">↻</button><button type="button" data-stamp="↺" title="Refresh counterclockwise" aria-label="Refresh counterclockwise" aria-pressed="false">↺</button><button type="button" data-stamp="➜" title="Heavy right arrow" aria-label="Heavy right arrow" aria-pressed="false">➜</button><button type="button" data-stamp="⤴" title="Curved up arrow" aria-label="Curved up arrow" aria-pressed="false">⤴</button></div>
+    <div class="sp-cat" aria-hidden="true">Numbers and options</div>
+    <div class="sp-grid" role="group" aria-label="Numbers and options"><button type="button" data-stamp="①" title="Number 1" aria-label="Number 1" aria-pressed="false">①</button><button type="button" data-stamp="②" title="Number 2" aria-label="Number 2" aria-pressed="false">②</button><button type="button" data-stamp="③" title="Number 3" aria-label="Number 3" aria-pressed="false">③</button><button type="button" data-stamp="④" title="Number 4" aria-label="Number 4" aria-pressed="false">④</button><button type="button" data-stamp="⑤" title="Number 5" aria-label="Number 5" aria-pressed="false">⑤</button><button type="button" data-stamp="⑥" title="Number 6" aria-label="Number 6" aria-pressed="false">⑥</button><button type="button" data-stamp="⑦" title="Number 7" aria-label="Number 7" aria-pressed="false">⑦</button><button type="button" data-stamp="⑧" title="Number 8" aria-label="Number 8" aria-pressed="false">⑧</button><button type="button" data-stamp="⑨" title="Number 9" aria-label="Number 9" aria-pressed="false">⑨</button><button type="button" data-stamp="⑩" title="Number 10" aria-label="Number 10" aria-pressed="false">⑩</button><button type="button" data-stamp="Ⓐ" title="Option A" aria-label="Option A" aria-pressed="false">Ⓐ</button><button type="button" data-stamp="Ⓑ" title="Option B" aria-label="Option B" aria-pressed="false">Ⓑ</button><button type="button" data-stamp="Ⓒ" title="Option C" aria-label="Option C" aria-pressed="false">Ⓒ</button><button type="button" data-stamp="Ⓓ" title="Option D" aria-label="Option D" aria-pressed="false">Ⓓ</button><button type="button" data-stamp="Ⓔ" title="Option E" aria-label="Option E" aria-pressed="false">Ⓔ</button><button type="button" data-stamp="#" title="Number sign" aria-label="Number sign" aria-pressed="false">#</button></div>
+    <div class="sp-cat" aria-hidden="true">Math and tech</div>
+    <div class="sp-grid" role="group" aria-label="Math and tech"><button type="button" data-stamp="±" title="Plus or minus" aria-label="Plus or minus" aria-pressed="false">±</button><button type="button" data-stamp="×" title="Multiply" aria-label="Multiply" aria-pressed="false">×</button><button type="button" data-stamp="÷" title="Divide" aria-label="Divide" aria-pressed="false">÷</button><button type="button" data-stamp="=" title="Equals" aria-label="Equals" aria-pressed="false">=</button><button type="button" data-stamp="≠" title="Not equal" aria-label="Not equal" aria-pressed="false">≠</button><button type="button" data-stamp="≈" title="Approximately" aria-label="Approximately" aria-pressed="false">≈</button><button type="button" data-stamp="≤" title="Less than or equal" aria-label="Less than or equal" aria-pressed="false">≤</button><button type="button" data-stamp="≥" title="Greater than or equal" aria-label="Greater than or equal" aria-pressed="false">≥</button><button type="button" data-stamp="∞" title="Infinity" aria-label="Infinity" aria-pressed="false">∞</button><button type="button" data-stamp="√" title="Square root" aria-label="Square root" aria-pressed="false">√</button><button type="button" data-stamp="∑" title="Sum" aria-label="Sum" aria-pressed="false">∑</button><button type="button" data-stamp="π" title="Pi" aria-label="Pi" aria-pressed="false">π</button><button type="button" data-stamp="Δ" title="Delta" aria-label="Delta" aria-pressed="false">Δ</button><button type="button" data-stamp="%" title="Percent" aria-label="Percent" aria-pressed="false">%</button><button type="button" data-stamp="°" title="Degree" aria-label="Degree" aria-pressed="false">°</button><button type="button" data-stamp="{" title="Open brace" aria-label="Open brace" aria-pressed="false">{</button><button type="button" data-stamp="}" title="Close brace" aria-label="Close brace" aria-pressed="false">}</button><button type="button" data-stamp="&lt;" title="Less than" aria-label="Less than" aria-pressed="false">&lt;</button><button type="button" data-stamp="&gt;" title="Greater than" aria-label="Greater than" aria-pressed="false">&gt;</button><button type="button" data-stamp="/" title="Slash" aria-label="Slash" aria-pressed="false">/</button><button type="button" data-stamp="✱" title="Asterisk" aria-label="Asterisk" aria-pressed="false">✱</button><button type="button" data-stamp="…" title="Ellipsis" aria-label="Ellipsis" aria-pressed="false">…</button><button type="button" data-stamp="©" title="Copyright" aria-label="Copyright" aria-pressed="false">©</button><button type="button" data-stamp="™" title="Trademark" aria-label="Trademark" aria-pressed="false">™</button></div>
+</div>
+
+<!-- Azure icons -->
+<div id="iconPanel" class="panel ui" role="dialog" aria-labelledby="ipTitle" hidden>
+  <div class="pp-head"><b id="ipTitle">Azure icons</b><button class="icon" id="ipClose" title="Close" aria-label="Close Azure icons" style="width:28px;height:28px"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <input type="search" id="ipSearch" placeholder="Search icons, for example: storage" aria-label="Search Azure icons" aria-controls="ipList">
+  <div class="row"><div class="sp-sizes" role="group" aria-label="Size"><button type="button" class="btn" data-isize="48" aria-label="Small" aria-pressed="false">S</button><button type="button" class="btn active" data-isize="72" aria-label="Medium" aria-pressed="true">M</button><button type="button" class="btn" data-isize="110" aria-label="Large" aria-pressed="false">L</button><button type="button" class="btn" data-isize="170" aria-label="Extra large" aria-pressed="false">XL</button></div><label class="chk" style="flex:none"><input type="checkbox" id="ipNames" checked> Show names</label></div>
+  <button type="button" class="btn" id="ipPlace">Place in center</button>
+  <div class="sr-only" id="ipCount" role="status" aria-live="polite"></div>
+  <div id="ipList" role="region" aria-label="Icon list" tabindex="-1"></div>
+  <div class="ip-foot">
+    <button type="button" class="btn primary" id="ipImport" title="Select a downloaded icon pack (.zip) or SVG files">Add icon pack</button>
+    <button type="button" class="btn" id="ipImportDir" title="Select a folder of icons">Add folder</button>
+    <button type="button" class="btn" id="ipClear" title="Remove the icons you imported" hidden>Remove imported icons</button>
+  </div>
+  <details class="ip-src">
+    <summary>Get official Microsoft icons</summary>
+    <div class="sp-hint">Open a set, accept the terms, and download it. Then select <b>Add icon pack</b> and choose the downloaded .zip file. You don't need to unzip it. You can also drag the .zip onto the board.</div>
+    <ul>
+      <li><a href="https://learn.microsoft.com/azure/architecture/icons/" target="_blank" rel="noopener noreferrer">Azure architecture icons</a></li>
+      <li><a href="https://learn.microsoft.com/power-platform/guidance/icons" target="_blank" rel="noopener noreferrer">Power Platform and Copilot Studio icons</a></li>
+      <li><a href="https://learn.microsoft.com/previous-versions/microsoft-365/solutions/architecture-icons-templates" target="_blank" rel="noopener noreferrer">Microsoft 365 architecture icons</a></li>
+      <li><a href="https://learn.microsoft.com/entra/architecture/architecture-icons" target="_blank" rel="noopener noreferrer">Microsoft Entra architecture icons</a></li>
+      <li><a href="https://learn.microsoft.com/dynamics365/get-started/icons" target="_blank" rel="noopener noreferrer">Dynamics 365 icons</a></li>
+      <li><a href="https://learn.microsoft.com/fabric/fundamentals/icons" target="_blank" rel="noopener noreferrer">Microsoft Fabric icons</a></li>
+    </ul>
+    <div class="sp-hint">Use these icons only in diagrams, training materials, or documentation. Show them as they are (don't crop, flip, rotate, or stretch them), and keep the product name next to each icon.</div>
+  </details>
+  <div class="sp-hint">Select an icon, then click the page to place it, or select <b>Place in center</b>. Added icons stay in this browser.</div>
+  <input type="file" id="ipFiles" accept=".zip,application/zip,.svg,image/svg+xml,.png,image/png" multiple hidden aria-label="Add icon pack">
+  <input type="file" id="ipDir" webkitdirectory multiple hidden aria-label="Add icon folder">
+</div>
+
+<!-- Clock + custom timer -->
+<div id="timerPanel" class="panel" data-state="idle">
+  <div class="tp-head" id="tpHandle" title="Drag to move">
+    <span class="grip">⋮⋮</span><span id="clock">--:--:--</span><button type="button" id="tMini" title="Expand timer (M)" aria-label="Expand timer">10:00</button>
+    <button class="icon" id="tpCollapse" title="Collapse / expand"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button>
+    <button class="icon" id="tpMin" title="Minimize timer (M)" aria-label="Minimize timer" aria-expanded="true" aria-controls="timerPanel" aria-keyshortcuts="M"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+  </div>
+  <div id="tDisplay" class="t-display" data-state="idle">10:00</div>
+  <div class="t-sub"><span id="tLabelShow">Break</span><span id="tEnds"></span></div>
+  <div class="t-bar"><div id="tBar"></div></div>
+  <div class="tp-body">
+    <div class="row">
+      <button id="tStart" class="btn primary" style="flex:1">Start</button>
+      <button id="tReset" class="btn">Reset</button>
+      <button id="tMinus" class="btn" title="Remove 1 minute">−1m</button>
+      <button id="tPlus" class="btn" title="Add 1 minute">+1m</button>
+    </div>
+    <div class="row presets" title="Quick set (minutes)">
+      <button data-min="5">5</button><button data-min="10">10</button><button data-min="15">15</button><button data-min="20">20</button><button data-min="30">30</button><button data-min="45">45</button><button data-min="60">60</button>
+    </div>
+    <div class="row">
+      <span class="lbl">Set</span>
+      <input id="tMin" type="number" min="0" max="999" value="10" aria-label="Minutes"><span class="muted">m</span>
+      <input id="tSec" type="number" min="0" max="59" value="0" aria-label="Seconds"><span class="muted">s</span>
+      <button id="tSet" class="btn">Set</button>
+    </div>
+    <div class="row">
+      <span class="lbl">Until</span>
+      <input id="tUntil" type="time" aria-label="Count down until">
+      <button id="tUntilBtn" class="btn" title="Count down to this clock time and start">Start</button>
+    </div>
+    <div class="row">
+      <span class="lbl">Label</span>
+      <input id="tLabel" type="text" list="labelList" value="Break" aria-label="Timer label">
+      <datalist id="labelList"><option value="Break"></option><option value="Lunch break"></option><option value="Lab time"></option><option value="Exercise"></option><option value="Knowledge check"></option><option value="Q&amp;A"></option><option value="Starting soon"></option></datalist>
+    </div>
+    <div class="row">
+      <label class="chk"><input type="checkbox" id="tSound" checked> Chime when done</label>
+      <button id="tBig" class="btn" title="Show the timer full screen (B)">Show big</button>
+    </div>
+  </div>
+</div>
+
+<!-- Full-screen timer -->
+<div id="bigTimer" data-state="idle" hidden>
+  <div class="bt-label" id="btLabel">Break</div>
+  <div class="bt-time" id="btTime" data-state="idle">10:00</div>
+  <div class="bt-ends" id="btEnds"></div>
+  <div class="bt-bar"><div id="btBar"></div></div>
+  <div class="bt-ctrl">
+    <button class="btn primary" id="btStart">Start</button>
+    <button class="btn" id="btMinus">−1 min</button>
+    <button class="btn" id="btPlus">+1 min</button>
+    <button class="btn" id="btReset">Reset</button>
+    <button class="btn" id="btClose">Close (Esc)</button>
+  </div>
+</div>
+
+<!-- Help -->
+<div id="help" hidden>
+  <div class="card">
+    <h2>Keyboard shortcuts</h2>
+    <table>
+      <tr><td><kbd>→</kbd> <kbd>PgDn</kbd></td><td>Next page (works with clickers)</td><td><kbd>P</kbd> <kbd>H</kbd></td><td>Pen / highlighter</td></tr>
+      <tr><td><kbd>←</kbd> <kbd>PgUp</kbd></td><td>Previous page</td><td><kbd>R</kbd> <kbd>O</kbd> <kbd>A</kbd></td><td>Rectangle / circle / arrow</td></tr>
+      <tr><td><kbd>N</kbd></td><td>New whiteboard page</td><td><kbd>L</kbd> <kbd>E</kbd></td><td>Laser pointer / eraser</td></tr>
+      <tr><td><kbd>G</kbd></td><td>Pages panel (thumbnails)</td><td><kbd>V</kbd></td><td>Move tool</td></tr>
+      <tr><td><kbd>Space</kbd> + drag</td><td>Move around the whiteboard</td><td><kbd>1</kbd>–<kbd>6</kbd></td><td>Colours</td></tr>
+      <tr><td>Scroll / <kbd>Ctrl</kbd>+scroll</td><td>Move / zoom the whiteboard</td><td><kbd>[</kbd> <kbd>]</kbd></td><td>Pen size</td></tr>
+      <tr><td><kbd>+</kbd> <kbd>-</kbd> <kbd>0</kbd></td><td>Zoom in / out / fit everything</td><td><kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Y</kbd></td><td>Undo / redo</td></tr>
+      <tr><td><kbd>W</kbd></td><td>Whiteboard / back to PDF</td><td><kbd>C</kbd></td><td>Clear this page</td></tr>
+      <tr><td><kbd>F</kbd> <kbd>U</kbd></td><td>Full screen / hide toolbars</td><td><kbd>T</kbd> <kbd>B</kbd></td><td>Start-pause timer / big timer</td></tr>
+      <tr><td><kbd>M</kbd></td><td>Minimize or expand the timer</td><td><kbd>S</kbd></td><td>Emoji, symbols, and text</td></tr>
+      <tr><td><kbd>I</kbd></td><td>Azure icons</td><td><kbd>K</kbd></td><td>More colors</td></tr>
+      <tr><td><kbd>D</kbd></td><td>Blackboard or whiteboard</td><td></td><td></td></tr>
+      <tr><td><kbd>Ctrl</kbd>+<kbd>S</kbd></td><td>Save all pages as PDF</td><td><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>S</kbd></td><td>Save this page as image</td></tr>
+    </table>
+    <p class="muted">Whiteboard pages and PDF drawings are auto-saved in this browser, so they come back when you reopen the app. Press any key or click to close.</p>
+  </div>
+</div>
+
+<div id="dropZone" hidden>Drop PDF or whiteboard files to open</div>
+<div id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
+
+<script>
+(() => {
+'use strict';
+const $ = id => document.getElementById(id);
+const hasPdf = typeof window.pdfjsLib !== 'undefined';
+if (hasPdf) pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
+const inFrame = (() => { try { return window.self !== window.top; } catch (_) { return true; } })();
+
+const wrap = $('stageWrap'), stage = $('stage'), pdfC = $('pdfCanvas'), drawC = $('drawCanvas');
+const pctx = pdfC.getContext('2d'), dctx = drawC.getContext('2d');
+
+let uid = 1;
+const newBoard = () => ({id: 'b' + Date.now().toString(36) + (uid++), strokes: [], view: {x: 0, y: 0, z: 1}});
+
+const S = {
+  files: [], doc: null, docName: '', page: 1, pages: 0, mode: 'board', docZoom: 1, docFit: true,
+  boards: [newBoard()], bi: 0, cssW: 0, cssH: 0, dpr: 1,
+  tool: 'pen', color: '#ffa726', size: 6, bg: 'dots', boardTheme: 'light',
+  ann: {}, hist: {}, future: {}, lastPage: {}
+};
+
+/* ---------- helpers ---------- */
+let toastTimer;
+function toast(msg, ms){ const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), ms || 2600); }
+const isBoard = () => S.mode === 'board' || !S.doc;
+const board = () => S.boards[S.bi];
+const view = () => board().view;
+const cur = () => isBoard() ? S.bi + 1 : S.page;
+const total = () => isBoard() ? S.boards.length : S.pages;
+const docKey = n => 'doc:' + S.docName + '#' + n;
+const key = () => isBoard() ? 'board:' + board().id : docKey(S.page);
+function strokes(){ return isBoard() ? board().strokes : (S.ann[key()] ||= []); }
+function setStrokes(a){ if (isBoard()) board().strokes = a; else S.ann[key()] = a; }
+const fmtClock = ms => new Date(ms).toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'});
+
+/* ---------- auto-save in this browser ---------- */
+let persistTimer = null, quotaWarned = false;
+function scheduleSave(){ clearTimeout(persistTimer); persistTimer = setTimeout(persist, 800); }
+function persist(){
+  try { localStorage.setItem('trainerPresenterBoards', JSON.stringify({boards: S.boards, bi: S.bi, bg: S.bg, theme: S.boardTheme})); }
+  catch (e) { if (!quotaWarned){ quotaWarned = true; toast('Auto-save is full — use Save ▸ Editable whiteboard file to keep your work', 7000); } }
+  try { localStorage.setItem('trainerPresenterAnn', JSON.stringify(S.ann)); } catch (_) {}
+}
+window.addEventListener('beforeunload', persist);
+function restore(){
+  try {
+    const d = JSON.parse(localStorage.getItem('trainerPresenterBoards') || 'null');
+    if (d && Array.isArray(d.boards) && d.boards.length){
+      S.boards = d.boards.map(b => ({id: b.id || newBoard().id, strokes: Array.isArray(b.strokes) ? b.strokes : [], view: b.view || {x: 0, y: 0, z: 1}}));
+      S.bi = Math.min(d.bi || 0, S.boards.length - 1); S.bg = d.bg || 'dots'; if (d.theme) { S.boardTheme = d.theme === 'dark' ? 'dark' : 'light'; S.themeSaved = true; }
+      if (S.boards.some(b => b.strokes.length)) toast('Your whiteboard from last time is restored (' + S.boards.length + ' page' + (S.boards.length > 1 ? 's' : '') + ')', 4000);
+    }
+    const a = JSON.parse(localStorage.getItem('trainerPresenterAnn') || 'null');
+    if (a && typeof a === 'object') S.ann = a;
+  } catch (_) {}
+}
+
+/* ---------- history ---------- */
+function changed(){ scheduleSave(); scheduleThumb(); }
+function snapshot(){ const k = key(); (S.hist[k] ||= []).push(JSON.stringify(strokes())); if (S.hist[k].length > 150) S.hist[k].shift(); S.future[k] = []; }
+function undo(){ const k = key(), h = S.hist[k]; if (!h || !h.length) return; (S.future[k] ||= []).push(JSON.stringify(strokes())); setStrokes(JSON.parse(h.pop())); redraw(); changed(); }
+function redo(){ const k = key(), f = S.future[k]; if (!f || !f.length) return; (S.hist[k] ||= []).push(JSON.stringify(strokes())); setStrokes(JSON.parse(f.pop())); redraw(); changed(); }
+function clearPage(){ if (!strokes().length) return; snapshot(); setStrokes([]); redraw(); changed(); toast('Page cleared — Ctrl+Z to undo'); }
+
+/* ---------- files ---------- */
+async function chooseFolder(){
+  if (window.showDirectoryPicker && !inFrame){
+    try { const dir = await window.showDirectoryPicker(); const list = []; await walk(dir, '', list, 0); setFiles(list, true); if (S.files.length){ toast(S.files.length + ' PDFs found'); openIndex(0); } return; }
+    catch (e) { if (e.name === 'AbortError') return; }
+  }
+  $('folderInput').click();
+}
+async function walk(dir, prefix, list, depth){
+  for await (const [name, h] of dir.entries()){
+    if (h.kind === 'file' && /\.pdf$/i.test(name)) list.push({label: prefix + name.replace(/\.pdf$/i, ''), get: () => h.getFile()});
+    else if (h.kind === 'directory' && depth < 3) await walk(h, prefix + name + '/', list, depth + 1);
+  }
+}
+function setFiles(list, replace){
+  if (replace) S.files = [];
+  for (const f of list) S.files.push(f);
+  S.files.sort((a, b) => a.label.localeCompare(b.label, undefined, {numeric: true, sensitivity: 'base'}));
+  const sel = $('fileSelect'); sel.innerHTML = '';
+  if (!S.files.length){ sel.add(new Option('No PDFs found', '')); toast('No PDFs found'); return; }
+  S.files.forEach((f, i) => sel.add(new Option(f.label, String(i))));
+}
+$('folderInput').addEventListener('change', e => {
+  const list = [...e.target.files].filter(f => /\.pdf$/i.test(f.name)).map(f => {
+    const parts = (f.webkitRelativePath || f.name).split('/'); const rel = (parts.length > 1 ? parts.slice(1) : parts).join('/');
+    return {label: rel.replace(/\.pdf$/i, ''), get: async () => f};
+  });
+  e.target.value = ''; setFiles(list, true);
+  if (S.files.length){ toast(S.files.length + ' PDFs found'); openIndex(0); }
+});
+function addLooseFiles(files){
+  const arr = [...files];
+  const iconFiles = arr.filter(f => /\.(zip|svg)$/i.test(f.name));
+  if (iconFiles.length){ setTool('icon'); importIcons(iconFiles); if (iconFiles.length === arr.length) return; }
+  const wb = arr.find(f => /\.json$/i.test(f.name));
+  if (wb) openBoardFile(wb);
+  const pdfs = arr.filter(f => /\.pdf$/i.test(f.name));
+  if (!pdfs.length){ if (!wb) toast('Please choose a PDF or a saved whiteboard file'); return; }
+  const first = pdfs[0].name.replace(/\.pdf$/i, '');
+  setFiles(pdfs.filter(f => !S.files.some(x => x.label === f.name.replace(/\.pdf$/i, ''))).map(f => ({label: f.name.replace(/\.pdf$/i, ''), get: async () => f})), false);
+  openIndex(S.files.findIndex(x => x.label === first));
+}
+async function openBoardFile(file){
+  try {
+    const d = JSON.parse(await file.text());
+    if (!d || !Array.isArray(d.boards) || !d.boards.length) throw new Error('not a whiteboard file');
+    if (Array.isArray(d.icons) && d.icons.length){
+      const add = d.icons.filter(x => x && x.id && (x.svg || x.png) && !ICONS[x.id]);
+      add.forEach(registerIcon);
+      if (add.length) idbTx('readwrite', st => { add.forEach(x => st.put({id: x.id, name: x.name, cat: x.cat, svg: x.svg, png: x.png})); }).catch(() => {});
+    }
+    const hasWork = S.boards.some(b => b.strokes.length);
+    if (hasWork && !confirm('Replace your current whiteboard pages with "' + file.name + '"?\n\nChoose Cancel to add its pages after your current ones.')){
+      S.boards.push(...d.boards.map(b => ({id: newBoard().id, strokes: b.strokes || [], view: b.view || {x: 0, y: 0, z: 1}})));
+    } else {
+      S.boards = d.boards.map(b => ({id: newBoard().id, strokes: b.strokes || [], view: b.view || {x: 0, y: 0, z: 1}})); S.bi = 0;
+    }
+    if (d.bg) { S.bg = d.bg; $('bgSelect').value = S.bg; }
+    if (d.theme) setBoardTheme(d.theme === 'dark' ? 'dark' : 'light', true);
+    S.mode = 'board'; afterBoardsChange(); toast('Whiteboard opened: ' + file.name);
+  } catch (e) { toast('Could not open whiteboard file: ' + e.message, 5000); }
+}
+$('fileInput').addEventListener('change', e => { addLooseFiles(e.target.files); e.target.value = ''; });
+$('btnFolder').addEventListener('click', chooseFolder);
+$('btnOpen').addEventListener('click', () => $('fileInput').click());
+$('fileSelect').addEventListener('change', e => { if (e.target.value !== '') openIndex(+e.target.value); });
+
+async function openIndex(i){
+  const f = S.files[i]; if (!f) return;
+  $('fileSelect').value = String(i);
+  try { await loadPdf(await f.get(), f.label); } catch (e) { toast('Could not read file: ' + e.message); }
+}
+async function loadPdf(file, label){
+  if (!hasPdf){ toast('The PDF viewer needs an internet connection when the app first loads. The whiteboard still works.', 6000); return; }
+  toast('Opening ' + label + '…');
+  try {
+    const doc = await pdfjsLib.getDocument({data: await file.arrayBuffer()}).promise;
+    if (S.doc){ S.lastPage[S.docName] = S.page; try { S.doc.destroy(); } catch (_) {} }
+    S.doc = doc; S.docName = label; S.pages = doc.numPages;
+    S.page = Math.min(S.lastPage[label] || 1, S.pages);
+    S.mode = 'doc'; S.docFit = true;
+    document.title = label + ' — Trainer Presenter';
+    await render(); buildThumbs();
+    toast(label + ' — ' + S.pages + ' pages');
+  } catch (e) { toast('Could not open this PDF: ' + e.message, 5000); }
+}
+
+/* drag & drop */
+let dragDepth = 0;
+window.addEventListener('dragenter', e => { if ([...(e.dataTransfer?.types || [])].includes('Files')){ dragDepth++; $('dropZone').hidden = false; } });
+window.addEventListener('dragleave', () => { dragDepth = Math.max(0, dragDepth - 1); if (!dragDepth) $('dropZone').hidden = true; });
+window.addEventListener('dragover', e => e.preventDefault());
+window.addEventListener('drop', e => { e.preventDefault(); dragDepth = 0; $('dropZone').hidden = true; if (e.dataTransfer.files.length) addLooseFiles(e.dataTransfer.files); });
+
+/* ---------- render ---------- */
+let renderSeq = 0, renderTask = null;
+function setSize(w, h){
+  S.dpr = window.devicePixelRatio || 1; S.cssW = w; S.cssH = h;
+  for (const c of [pdfC, drawC]){ c.width = Math.max(1, Math.round(w * S.dpr)); c.height = Math.max(1, Math.round(h * S.dpr)); c.style.width = w + 'px'; c.style.height = h + 'px'; }
+  stage.style.width = w + 'px'; stage.style.height = h + 'px';
+}
+function drawBg(){
+  const ctx = pctx, v = view(), W = S.cssW, H = S.cssH;
+  ctx.setTransform(S.dpr, 0, 0, S.dpr, 0, 0);
+  const th = BOARD_THEMES[S.boardTheme] || BOARD_THEMES.light;
+  ctx.fillStyle = th.bg; ctx.fillRect(0, 0, W, H);
+  if (S.bg === 'plain') return;
+  let g = 40 * v.z; while (g < 18) g *= 2; while (g > 100) g /= 2;
+  const ox = ((v.x % g) + g) % g, oy = ((v.y % g) + g) % g;
+  if (S.bg === 'dots'){
+    ctx.fillStyle = th.dot;
+    for (let x = ox; x < W; x += g) for (let y = oy; y < H; y += g) ctx.fillRect(x - 1, y - 1, 2, 2);
+  } else {
+    ctx.strokeStyle = th.line; ctx.lineWidth = 1; ctx.beginPath();
+    if (S.bg === 'grid') for (let x = ox; x < W; x += g){ ctx.moveTo(Math.round(x) + .5, 0); ctx.lineTo(Math.round(x) + .5, H); }
+    for (let y = oy; y < H; y += g){ ctx.moveTo(0, Math.round(y) + .5); ctx.lineTo(W, Math.round(y) + .5); }
+    ctx.stroke();
+  }
+}
+async function render(){
+  const seq = ++renderSeq, b = isBoard();
+  document.body.classList.toggle('is-board', b);
+  stage.classList.toggle('board', b); wrap.classList.toggle('board', b);
+  updateBoardBtn();
+  $('emptyHint').hidden = !(b && !S.doc && S.boards.length === 1 && !strokes().length);
+  if (b){
+    if (renderTask){ try { renderTask.cancel(); } catch (_) {} renderTask = null; }
+    setSize(wrap.clientWidth, wrap.clientHeight); drawBg(); redraw(); updateNav(); return;
+  }
+  const availW = Math.max(200, wrap.clientWidth - 48), availH = Math.max(150, wrap.clientHeight - 48);
+  const page = await S.doc.getPage(S.page);
+  if (seq !== renderSeq) return;
+  const base = page.getViewport({scale: 1});
+  if (S.docFit) S.docZoom = Math.min(availW / base.width, availH / base.height);
+  const vp = page.getViewport({scale: S.docZoom});
+  if (renderTask){ try { renderTask.cancel(); } catch (_) {} }
+  setSize(vp.width, vp.height); redraw(); updateNav();
+  renderTask = page.render({canvasContext: pctx, viewport: page.getViewport({scale: S.docZoom * S.dpr})});
+  try { await renderTask.promise; } catch (e) { if (e && e.name !== 'RenderingCancelledException') console.error(e); }
+}
+function updateNav(){
+  $('pageInput').value = cur();
+  $('pageCount').textContent = total();
+  $('zoomLbl').textContent = Math.round((isBoard() ? view().z : S.docZoom) * 100) + '%';
+  markActiveThumb();
+}
+function updateBoardBtn(){ $('btnBoard').textContent = (S.doc && S.mode === 'board') ? 'Back to PDF' : 'Whiteboard'; }
+function go(n){
+  laser = []; current = null;
+  if (isBoard()){
+    if (n > S.boards.length){
+      if (!strokes().length){ toast('Last page — press N or + to add a new page'); return; }
+      addBoard(); return;
+    }
+    S.bi = Math.min(Math.max(1, n), S.boards.length) - 1;
+  } else S.page = Math.min(Math.max(1, n), S.pages);
+  render(); scheduleSave();
+}
+function toggleBoard(){
+  if (!S.doc){ toast('You are on the whiteboard — open a PDF from the top bar to present slides'); return; }
+  S.mode = S.mode === 'board' ? 'doc' : 'board'; laser = []; current = null;
+  render(); buildThumbs();
+}
+
+/* board pages */
+function addBoard(){ S.boards.splice(S.bi + 1, 0, newBoard()); S.bi++; afterBoardsChange(); toast('New page ' + (S.bi + 1) + ' of ' + S.boards.length); }
+function dupBoard(){ const b = JSON.parse(JSON.stringify(board())); b.id = newBoard().id; S.boards.splice(S.bi + 1, 0, b); S.bi++; afterBoardsChange(); toast('Page duplicated'); }
+function delBoard(){
+  if (S.boards.length === 1){ clearPage(); return; }
+  if (board().strokes.length && !confirm('Delete page ' + (S.bi + 1) + ' and its drawings?')) return;
+  S.boards.splice(S.bi, 1); S.bi = Math.min(S.bi, S.boards.length - 1); afterBoardsChange();
+}
+function freshBoard(){
+  if (S.boards.some(b => b.strokes.length) && !confirm('Start a new whiteboard?\n\nThis removes all whiteboard pages. Save them first if you need them.')) return;
+  S.boards = [newBoard()]; S.bi = 0; afterBoardsChange();
+}
+function afterBoardsChange(){ if (S.doc) S.mode = 'board'; laser = []; current = null; render(); buildThumbs(); scheduleSave(); }
+
+/* zoom & pan */
+function zoomBy(f, sx, sy){
+  if (isBoard()){
+    const v = view(); if (sx === undefined){ sx = S.cssW / 2; sy = S.cssH / 2; }
+    const z = Math.min(8, Math.max(.1, v.z * f));
+    v.x = sx - (sx - v.x) * z / v.z; v.y = sy - (sy - v.y) * z / v.z; v.z = z;
+    drawBg(); redraw(); updateNav(); scheduleSave(); return;
+  }
+  S.docFit = false; S.docZoom = Math.min(6, Math.max(.2, S.docZoom * f)); render();
+}
+function bbox(list){
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const s of list){
+    if (s.tool === 'stamp' || s.tool === 'icon'){ if (!s.pts.length) continue; const b = s.tool === 'icon' ? iconBox(s, 1, 1) : stampBox(s, 1, 1); x0 = Math.min(x0, b.x - b.hw); y0 = Math.min(y0, b.y - b.hh); x1 = Math.max(x1, b.x + b.hw); y1 = Math.max(y1, b.y + b.hh); continue; }
+    const pad = s.w * (s.tool === 'hl' ? 1.5 : .6) + (s.tool === 'arrow' ? Math.max(14, s.w * 4) : 0);
+    for (const p of s.pts){ x0 = Math.min(x0, p[0] - pad); y0 = Math.min(y0, p[1] - pad); x1 = Math.max(x1, p[0] + pad); y1 = Math.max(y1, p[1] + pad); }
+  }
+  return x0 === Infinity ? null : {x: x0, y: y0, w: x1 - x0, h: y1 - y0};
+}
+function fitContent(){
+  const v = view(), b = bbox(strokes());
+  if (!b){ v.x = 0; v.y = 0; v.z = 1; }
+  else {
+    const pad = 70, z = Math.min(3, Math.max(.1, Math.min((S.cssW - 2 * pad) / Math.max(b.w, 1), (S.cssH - 2 * pad) / Math.max(b.h, 1))));
+    v.z = z; v.x = (S.cssW - b.w * z) / 2 - b.x * z; v.y = (S.cssH - b.h * z) / 2 - b.y * z;
+  }
+  drawBg(); redraw(); updateNav(); scheduleSave();
+}
+function fit(){ if (isBoard()) fitContent(); else { S.docFit = true; render(); } }
+function panBy(dx, dy){
+  if (isBoard()){ const v = view(); v.x += dx; v.y += dy; drawBg(); redraw(); scheduleSave(); }
+  else wrap.scrollBy(-dx, -dy);
+}
+wrap.addEventListener('wheel', e => {
+  if (isBoard()){
+    e.preventDefault();
+    const r = drawC.getBoundingClientRect();
+    if (e.ctrlKey || e.metaKey) zoomBy(Math.exp(-e.deltaY * .0015), e.clientX - r.left, e.clientY - r.top);
+    else { const m = e.deltaMode === 1 ? 20 : 1; let dx = e.deltaX, dy = e.deltaY; if (e.shiftKey && !dx){ dx = dy; dy = 0; } panBy(-dx * m, -dy * m); }
+    return;
+  }
+  if (e.ctrlKey){ e.preventDefault(); zoomBy(e.deltaY < 0 ? 1.1 : 1 / 1.1); }
+}, {passive: false});
+let rT; window.addEventListener('resize', () => { clearTimeout(rT); rT = setTimeout(render, 120); });
+
+$('btnPrev').addEventListener('click', () => go(cur() - 1));
+$('btnNext').addEventListener('click', () => go(cur() + 1));
+$('btnAddPage').addEventListener('click', addBoard);
+$('pageInput').addEventListener('change', e => { const n = parseInt(e.target.value, 10); if (n) go(Math.min(n, total())); e.target.blur(); });
+$('btnZoomIn').addEventListener('click', () => zoomBy(1.2));
+$('btnZoomOut').addEventListener('click', () => zoomBy(1 / 1.2));
+$('btnFit').addEventListener('click', fit);
+$('btnBoard').addEventListener('click', toggleBoard);
+
+/* ---------- drawing ---------- */
+let current = null, erasing = false, erasedAny = false, panning = null, spaceDown = false;
+let laser = [], laserPos = null, laserRAF = null;
+const SHAPES = ['rect', 'ellipse', 'arrow'];
+
+const BUILTIN_ICONS = [{"id": "az:vm", "name": "Virtual machine", "cat": "Compute", "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect x=\"6\" y=\"10\" width=\"52\" height=\"34\" rx=\"3\" fill=\"#0078D4\"/><rect x=\"10\" y=\"14\" width=\"44\" height=\"26\" rx=\"1\" fill=\"#50E6FF\"/><path d=\"M22 27l10-6 10 6-10 6z\" fill=\"#0078D4\"/><rect x=\"27\" y=\"44\" width=\"10\" height=\"7\" fill=\"#005BA1\"/><rect x=\"18\" y=\"51\" width=\"28\" height=\"4\" rx=\"2\" fill=\"#005BA1\"/><\/svg>"}, {"id": "az:appservice", "name": "Azure App Service", "cat": "Compute", "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><circle cx=\"32\" cy=\"32\" r=\"24\" fill=\"#0078D4\"/><ellipse cx=\"32\" cy=\"32\" rx=\"10\" ry=\"24\" fill=\"none\" stroke=\"#fff\" stroke-width=\"2.5\"/><path d=\"M8 32h48M12 20h40M12 44h40\" stroke=\"#fff\" stroke-width=\"2.5\"/><circle cx=\"48\" cy=\"48\" r=\"9\" fill=\"#50E6FF\" stroke=\"#fff\" stroke-width=\"2\"/><\/svg>"}, {"id": "az:functions", "name": "Azure Functions", "cat": "Compute", "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><path d=\"M14 12L4 32l10 20\" fill=\"none\" stroke=\"#0078D4\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M50 12l10 20-10 20\" fill=\"none\" stroke=\"#0078D4\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M36 6L20 36h11l-5 22 18-32H33z\" fill=\"#FFB900\"/><\/svg>"}, {"id": "az:aks", "name": "Azure Kubernetes Service", "cat": "Compute", "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><path d=\"M32 4l24 14v28L32 60 8 46V18z\" fill=\"#773ADC\"/><path d=\"M32 16l12 7v14l-12 7-12-7V23z\" fill=\"#fff\"/><path d=\"M32 30l12-7M32 30v14M32 30l-12-7\" stroke=\"#773ADC\" stroke-width=\"2.5\"/><\/svg>"}, {"id": "az:aci", "name": "Azure Container Instances", "cat": "Compute", "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><path d=\"M32 8l22 12v24L32 56 10 44V20z\" fill=\"#0078D4\"/><path d=\"M10 20l22 12 22-12M32 32v24\" stroke=\"#50E6FF\" stroke-width=\"3\" fill=\"none\"/><\/svg>"}, {"id": "az:acr", "name": "Azure Container Registry", "cat": "Compute", "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect x=\"6\" y=\"10\" width=\"52\" height=\"44\" rx=\"4\" fill=\"#005BA1\"/><rect x=\"12\" y=\"30\" width=\"12\" height=\"12\" fill=\"#50E6FF\"/><rect x=\"26\" y=\"30\" width=\"12\" height=\"12\" fill=\"#50E6FF\"/><rect x=\"40\" y=\"30\" width=\"12\" height=\"12\" fill=\"#50E6FF\"/><rect x=\"19\" y=\"16\" width=\"12\" height=\"12\" fill=\"#50E6FF\"/><rect x=\"33\" y=\"16\" width=\"12\" height=\"12\" fill=\"#50E6FF\"/><\/svg>"}, {"id": "az:vnet", "name": "Azure Virtual Network", "cat": "Networking", "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><path d=\"M16 14L4 32l12 18\" fill=\"none\" stroke=\"#0078D4\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M48 14l12 18-12 18\" fill=\"none\" stroke=\"#0078D4\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle cx=\"20\" cy=\"32\" r=\"5\" fill=\"#5EA03D\"/><circle cx=\"32\" cy=\"32\" r=\"5\" fill=\"#5EA03D\"/><circle cx=\"44\" cy=\"32\" r=\"5\" fill=\"#5EA03D\"/><\/svg>"}, {"id": "az:lb", "name": "Azure Load Balancer", "cat": "Networking", "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><circle cx=\"32\" cy=\"12\" r=\"8\" fill=\"#0078D4\"/><path d=\"M32 20v12M32 32L12 46M32 32v14M32 32l20 14\" stroke=\"#005BA1\" stroke-width=\"3.5\" fill=\"none\"/><circle cx=\"12\" cy=\"50\" r=\"7\" fill=\"#50E6FF\"/><circle cx=\"32\" cy=\"50\" r=\"7\" fill=\"#50E6FF\"/><circle cx=\"52\" cy=\"50\" r=\"7\" fill=\"#50E6FF\"/><\/svg>"}, {"id": "az:appgw", "name": "Azure Application Gateway", "cat": "Networking", "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect x=\"4\" y=\"16\" width=\"56\" height=\"32\" rx=\"5\" fill=\"#0078D4\"/><path d=\"M12 32h14M38 32h14\" stroke=\"#fff\" stroke-width=\"3.5\"/><path d=\"M22 26l6 6-6 6M48 26l6 6-6 6\" fill=\"none\" stroke=\"#fff\" stroke-width=\"3.5\" stroke-linejoin=\"round\"/><rect x=\"28\" y=\"22\" width=\"8\" height=\"20\" rx=\"2\" fill=\"#50E6FF\"/><\/svg>"}, {"id": "az:frontdoor", "name": "Azure Front Door", "cat": "Networking", "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><path d=\"M14 46a12 12 0 01-1-24 16 16 0 0130-4 11 11 0 017 21z\" fill=\"#50E6FF\"/><rect x=\"24\" y=\"24\" width=\"16\" height=\"30\" rx=\"2\" fill=\"#0078D4\"/><circle cx=\"35\" cy=\"40\" r=\"2\" fill=\"#fff\"/><\/svg>"}, {"id": "az:firewall", "name": "Azure Firewall", "cat": "Networking", "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect x=\"6\" y=\"20\" width=\"52\" height=\"36\" fill=\"#E8562A\"/><path d=\"M6 32h52M6 44h52M18 20v12M38 20v12M28 32v12M48 32v12M18 44v12M38 44v12\" stroke=\"#fff\" stroke-width=\"2.5\"/><path d=\"M32 4c6 6 8 10 4 16-2-3-5-3-6 0-3-4-2-10 2-16z\" fill=\"#FFB900\"/><\/svg>"}, {"id": "az:vpngw", "name": "Azure VPN Gateway", "cat": "Networking", "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><path d=\"M32 4l22 8v16c0 14-10 24-22 30C20 52 10 42 10 28V12z\" fill=\"#0078D4\"/><rect x=\"22\" y=\"28\" width=\"20\" height=\"16\" rx=\"2\" fill=\"#fff\"/><path d=\"M26 28v-5a6 6 0 0112 0v5\" fill=\"none\" stroke=\"#fff\" stroke-width=\"3.5\"/><\/svg>"}, {"id": "az:dns", "name": "Azure DNS", "cat": "Networking", "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><circle cx=\"32\" cy=\"32\" r=\"26\" fill=\"#005BA1\"/><text x=\"32\" y=\"38\" font-family=\"Segoe UI,Arial,sans-serif\" font-size=\"17\" font-weight=\"700\" fill=\"#fff\" text-anchor=\"middle\">DNS<\/text><\/svg>"}, {"id": "az:storage", "name": "Storage account", "cat": "Storage & data", "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect x=\"6\" y=\"10\" width=\"52\" height=\"44\" rx=\"3\" fill=\"#0078D4\"/><rect x=\"6\" y=\"10\" width=\"52\" height=\"10\" rx=\"3\" fill=\"#50E6FF\"/><path d=\"M6 32h52M6 43h52M23 20v34M41 20v34\" stroke=\"#fff\" stroke-width=\"2.5\"/><\/svg>"}, {"id": "az:blob", "name": "Azure Blob Storage", "cat": "Storage & data", "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect x=\"8\" y=\"12\" width=\"48\" height=\"40\" rx=\"3\" fill=\"#0078D4\"/><circle cx=\"22\" cy=\"26\" r=\"6\" fill=\"#50E6FF\"/><circle cx=\"42\" cy=\"26\" r=\"6\" fill=\"#50E6FF\"/><circle cx=\"22\" cy=\"42\" r=\"6\" fill=\"#50E6FF\"/><circle cx=\"42\" cy=\"42\" r=\"6\" fill=\"#50E6FF\"/><\/svg>"}, {"id": "az:sql", "name": "Azure SQL Database", "cat": "Storage & data", "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><path d=\"M10 14v36c0 5 10 9 22 9s22-4 22-9V14z\" fill=\"#0078D4\"/><ellipse cx=\"32\" cy=\"14\" rx=\"22\" ry=\"8\" fill=\"#50E6FF\"/><text x=\"32\" y=\"44\" font-family=\"Segoe UI,Arial,sans-serif\" font-size=\"15\" font-weight=\"700\" fill=\"#fff\" text-anchor=\"middle\">SQL<\/text><\/svg>"}, {"id": "az:cosmos", "name": "Azure Cosmos DB", "cat": "Storage & data", "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><circle cx=\"32\" cy=\"32\" r=\"16\" fill=\"#0078D4\"/><ellipse cx=\"32\" cy=\"32\" rx=\"28\" ry=\"10\" fill=\"none\" stroke=\"#50E6FF\" stroke-width=\"3.5\" transform=\"rotate(-25 32 32)\"/><path d=\"M50 8l2 5 5 2-5 2-2 5-2-5-5-2 5-2z\" fill=\"#50E6FF\"/><\/svg>"}, {"id": "az:dataverse", "name": "Microsoft Dataverse", "cat": "Storage & data", "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><path d=\"M10 14v36c0 5 10 9 22 9s22-4 22-9V14z\" fill=\"#5EA03D\"/><ellipse cx=\"32\" cy=\"14\" rx=\"22\" ry=\"8\" fill=\"#9BD67E\"/><path d=\"M10 27c0 5 10 9 22 9s22-4 22-9M10 39c0 5 10 9 22 9s22-4 22-9\" fill=\"none\" stroke=\"#fff\" stroke-width=\"2.5\"/><\/svg>"}, {"id": "az:datafactory", "name": "Azure Data Factory", "cat": "Storage & data", "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><path d=\"M6 56V30l14 8v-8l14 8v-8l14 8V10h10v46z\" fill=\"#0078D4\"/><rect x=\"12\" y=\"44\" width=\"8\" height=\"6\" fill=\"#50E6FF\"/><rect x=\"26\" y=\"44\" width=\"8\" height=\"6\" fill=\"#50E6FF\"/><rect x=\"40\" y=\"44\" width=\"8\" height=\"6\" fill=\"#50E6FF\"/><\/svg>"}, {"id": "az:fabric", "name": "Microsoft Fabric", "cat": "Storage & data", "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect x=\"8\" y=\"34\" width=\"10\" height=\"22\" rx=\"2\" fill=\"#50E6FF\"/><rect x=\"22\" y=\"22\" width=\"10\" height=\"34\" rx=\"2\" fill=\"#0078D4\"/><rect x=\"36\" y=\"12\" width=\"10\" height=\"44\" rx=\"2\" fill=\"#005BA1\"/><path d=\"M50 30l6 0M53 27v6\" stroke=\"#5EA03D\" stroke-width=\"3\"/><\/svg>"}, {"id": "az:logicapps", "name": "Azure Logic Apps", "cat": "Integration", "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect x=\"4\" y=\"8\" width=\"18\" height=\"14\" rx=\"3\" fill=\"#0078D4\"/><rect x=\"42\" y=\"8\" width=\"18\" height=\"14\" rx=\"3\" fill=\"#0078D4\"/><rect x=\"23\" y=\"42\" width=\"18\" height=\"14\" rx=\"3\" fill=\"#50E6FF\"/><path d=\"M13 22v10h38V22M32 32v10\" stroke=\"#005BA1\" stroke-width=\"3.5\" fill=\"none\"/><\/svg>"}, {"id": "az:servicebus", "name": "Azure Service Bus", "cat": "Integration", "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect x=\"4\" y=\"14\" width=\"56\" height=\"36\" rx=\"4\" fill=\"#0078D4\"/><rect x=\"10\" y=\"22\" width=\"9\" height=\"20\" rx=\"1\" fill=\"#fff\"/><rect x=\"22\" y=\"22\" width=\"9\" height=\"20\" rx=\"1\" fill=\"#fff\"/><rect x=\"34\" y=\"22\" width=\"9\" height=\"20\" rx=\"1\" fill=\"#50E6FF\"/><path d=\"M47 32h9M52 27l5 5-5 5\" stroke=\"#fff\" stroke-width=\"3\" fill=\"none\"/><\/svg>"}, {"id": "az:eventgrid", "name": "Azure Event Grid", "cat": "Integration", "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><path d=\"M14 14L50 14 50 50 14 50z M14 32h36M32 14v36\" stroke=\"#0078D4\" stroke-width=\"3\" fill=\"none\"/><circle cx=\"14\" cy=\"14\" r=\"6\" fill=\"#0078D4\"/><circle cx=\"50\" cy=\"14\" r=\"6\" fill=\"#50E6FF\"/><circle cx=\"14\" cy=\"50\" r=\"6\" fill=\"#50E6FF\"/><circle cx=\"50\" cy=\"50\" r=\"6\" fill=\"#0078D4\"/><circle cx=\"32\" cy=\"32\" r=\"8\" fill=\"#FFB900\"/><\/svg>"}, {"id": "az:eventhubs", "name": "Azure Event Hubs", "cat": "Integration", "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><circle cx=\"32\" cy=\"32\" r=\"12\" fill=\"#0078D4\"/><path d=\"M32 4v12M32 48v12M4 32h12M48 32h12M12 12l9 9M43 43l9 9M52 12l-9 9M12 52l9-9\" stroke=\"#50E6FF\" stroke-width=\"4\" stroke-linecap=\"round\"/><\/svg>"}, {"id": "az:apim", "name": "Azure API Management", "cat": "Integration", "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><path d=\"M14 50a13 13 0 01-1-26 18 18 0 0134-4 13 13 0 017 30z\" fill=\"#0078D4\"/><path d=\"M26 30l-6 6 6 6M38 30l6 6-6 6M34 28l-4 16\" stroke=\"#fff\" stroke-width=\"3\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><\/svg>"}, {"id": "az:powerautomate", "name": "Power Automate flow", "cat": "Integration", "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><path d=\"M6 12h28l14 20-14 20H6l14-20z\" fill=\"#0078D4\"/><path d=\"M30 12h14l14 20-14 20H30l14-20z\" fill=\"#50E6FF\"/><\/svg>"}, {"id": "az:openai", "name": "Azure OpenAI", "cat": "AI", "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect x=\"4\" y=\"4\" width=\"56\" height=\"56\" rx=\"12\" fill=\"#005BA1\"/><path d=\"M32 12l4 12 12 4-12 4-4 12-4-12-12-4 12-4z\" fill=\"#fff\"/><path d=\"M48 40l2 5 5 2-5 2-2 5-2-5-5-2 5-2z\" fill=\"#50E6FF\"/><\/svg>"}, {"id": "az:foundry", "name": "Microsoft Foundry project", "cat": "AI", "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><path d=\"M32 8l26 12-26 12L6 20z\" fill=\"#50E6FF\"/><path d=\"M6 32l26 12 26-12\" fill=\"none\" stroke=\"#0078D4\" stroke-width=\"4\"/><path d=\"M6 44l26 12 26-12\" fill=\"none\" stroke=\"#005BA1\" stroke-width=\"4\"/><\/svg>"}, {"id": "az:aisearch", "name": "Azure AI Search", "cat": "AI", "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><circle cx=\"26\" cy=\"26\" r=\"18\" fill=\"#0078D4\"/><circle cx=\"26\" cy=\"26\" r=\"11\" fill=\"#fff\"/><path d=\"M39 39l17 17\" stroke=\"#005BA1\" stroke-width=\"7\" stroke-linecap=\"round\"/><path d=\"M26 18l2 6 6 2-6 2-2 6-2-6-6-2 6-2z\" fill=\"#0078D4\"/><\/svg>"}, {"id": "az:agent", "name": "AI agent", "cat": "AI", "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect x=\"12\" y=\"18\" width=\"40\" height=\"32\" rx=\"9\" fill=\"#0078D4\"/><circle cx=\"25\" cy=\"33\" r=\"5\" fill=\"#fff\"/><circle cx=\"39\" cy=\"33\" r=\"5\" fill=\"#fff\"/><path d=\"M32 18V9\" stroke=\"#0078D4\" stroke-width=\"3\"/><circle cx=\"32\" cy=\"8\" r=\"4\" fill=\"#FFB900\"/><rect x=\"5\" y=\"28\" width=\"6\" height=\"12\" rx=\"2\" fill=\"#005BA1\"/><rect x=\"53\" y=\"28\" width=\"6\" height=\"12\" rx=\"2\" fill=\"#005BA1\"/><path d=\"M26 44h12\" stroke=\"#50E6FF\" stroke-width=\"3\" stroke-linecap=\"round\"/><\/svg>"}, {"id": "az:bot", "name": "Azure AI Bot Service", "cat": "AI", "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><path d=\"M8 10h48a4 4 0 014 4v28a4 4 0 01-4 4H26l-12 10V46H8a4 4 0 01-4-4V14a4 4 0 014-4z\" fill=\"#0078D4\"/><circle cx=\"20\" cy=\"28\" r=\"4\" fill=\"#fff\"/><circle cx=\"32\" cy=\"28\" r=\"4\" fill=\"#fff\"/><circle cx=\"44\" cy=\"28\" r=\"4\" fill=\"#fff\"/><\/svg>"}, {"id": "az:knowledge", "name": "Knowledge source", "cat": "AI", "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><path d=\"M8 12h20c3 0 4 2 4 4v40c0-2-1-4-4-4H8z\" fill=\"#0078D4\"/><path d=\"M56 12H36c-3 0-4 2-4 4v40c0-2 1-4 4-4h20z\" fill=\"#50E6FF\"/><path d=\"M13 22h12M13 30h12M13 38h12\" stroke=\"#fff\" stroke-width=\"2.5\"/><\/svg>"}, {"id": "az:mcp", "name": "Tool or connector", "cat": "AI", "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect x=\"22\" y=\"4\" width=\"20\" height=\"16\" rx=\"3\" fill=\"#005BA1\"/><path d=\"M27 4V0M37 4V0\" stroke=\"#005BA1\" stroke-width=\"3\"/><path d=\"M32 20v8\" stroke=\"#0078D4\" stroke-width=\"5\"/><circle cx=\"32\" cy=\"42\" r=\"16\" fill=\"#0078D4\"/><path d=\"M26 42h12M32 36v12\" stroke=\"#fff\" stroke-width=\"4\"/><\/svg>"}, {"id": "az:entra", "name": "Microsoft Entra ID", "cat": "Security & identity", "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><path d=\"M32 4L8 34l24 26 24-26z\" fill=\"#0078D4\"/><path d=\"M32 4L20 34l12 26 12-26z\" fill=\"#50E6FF\"/><path d=\"M8 34h48\" stroke=\"#fff\" stroke-width=\"2\"/><\/svg>"}, {"id": "az:keyvault", "name": "Azure Key Vault", "cat": "Security & identity", "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><circle cx=\"32\" cy=\"32\" r=\"26\" fill=\"#FFB900\"/><circle cx=\"32\" cy=\"32\" r=\"18\" fill=\"#fff\"/><circle cx=\"27\" cy=\"32\" r=\"7\" fill=\"none\" stroke=\"#0078D4\" stroke-width=\"4\"/><path d=\"M34 32h14M43 32v6M48 32v5\" stroke=\"#0078D4\" stroke-width=\"4\"/><\/svg>"}, {"id": "az:defender", "name": "Microsoft Defender for Cloud", "cat": "Security & identity", "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><path d=\"M32 4l22 8v16c0 14-10 24-22 30C20 52 10 42 10 28V12z\" fill=\"#005BA1\"/><path d=\"M22 32l7 7 14-14\" fill=\"none\" stroke=\"#fff\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><\/svg>"}, {"id": "az:managedid", "name": "Managed identity", "cat": "Security & identity", "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect x=\"6\" y=\"12\" width=\"52\" height=\"40\" rx=\"5\" fill=\"#0078D4\"/><circle cx=\"22\" cy=\"28\" r=\"7\" fill=\"#fff\"/><path d=\"M11 46c2-7 7-10 11-10s9 3 11 10\" fill=\"#fff\"/><path d=\"M38 26h14M38 34h14M38 42h9\" stroke=\"#50E6FF\" stroke-width=\"3\"/><\/svg>"}, {"id": "az:monitor", "name": "Azure Monitor", "cat": "Management", "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><path d=\"M6 44a26 26 0 0152 0z\" fill=\"#0078D4\"/><path d=\"M32 44L46 24\" stroke=\"#fff\" stroke-width=\"4\" stroke-linecap=\"round\"/><circle cx=\"32\" cy=\"44\" r=\"5\" fill=\"#FFB900\"/><rect x=\"6\" y=\"48\" width=\"52\" height=\"6\" rx=\"2\" fill=\"#005BA1\"/><\/svg>"}, {"id": "az:loganalytics", "name": "Log Analytics", "cat": "Management", "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect x=\"6\" y=\"34\" width=\"9\" height=\"20\" fill=\"#0078D4\"/><rect x=\"18\" y=\"24\" width=\"9\" height=\"30\" fill=\"#0078D4\"/><rect x=\"30\" y=\"14\" width=\"9\" height=\"40\" fill=\"#0078D4\"/><circle cx=\"44\" cy=\"34\" r=\"10\" fill=\"none\" stroke=\"#005BA1\" stroke-width=\"4\"/><path d=\"M51 41l8 8\" stroke=\"#005BA1\" stroke-width=\"5\" stroke-linecap=\"round\"/><\/svg>"}, {"id": "az:rg", "name": "Resource group", "cat": "Management", "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><path d=\"M16 8H8v48h8M48 8h8v48h-8\" fill=\"none\" stroke=\"#0078D4\" stroke-width=\"4\"/><path d=\"M32 18l12 7v14l-12 7-12-7V25z\" fill=\"#50E6FF\"/><path d=\"M20 25l12 7 12-7M32 32v14\" stroke=\"#0078D4\" stroke-width=\"2\" fill=\"none\"/><\/svg>"}, {"id": "az:subscription", "name": "Subscription", "cat": "Management", "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><path d=\"M14 6h28l10 10v42H14z\" fill=\"#FFB900\"/><path d=\"M42 6v10h10\" fill=\"#fff\" fill-opacity=\".5\"/><circle cx=\"33\" cy=\"32\" r=\"7\" fill=\"none\" stroke=\"#fff\" stroke-width=\"3.5\"/><path d=\"M33 39v12M33 46h5\" stroke=\"#fff\" stroke-width=\"3.5\"/><\/svg>"}, {"id": "az:policy", "name": "Azure Policy", "cat": "Management", "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><path d=\"M12 6h40v52H12z\" fill=\"#0078D4\"/><path d=\"M20 20l4 4 7-7M20 34l4 4 7-7M20 48l4 4 7-7\" fill=\"none\" stroke=\"#fff\" stroke-width=\"3\"/><path d=\"M36 21h10M36 35h10M36 49h10\" stroke=\"#50E6FF\" stroke-width=\"3\"/><\/svg>"}, {"id": "az:users", "name": "Users", "cat": "General", "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><circle cx=\"22\" cy=\"20\" r=\"9\" fill=\"#0078D4\"/><path d=\"M4 54c0-12 8-20 18-20s18 8 18 20z\" fill=\"#0078D4\"/><circle cx=\"44\" cy=\"22\" r=\"8\" fill=\"#50E6FF\"/><path d=\"M34 54c0-10 4-18 12-18s14 8 14 18z\" fill=\"#50E6FF\"/><\/svg>"}, {"id": "az:user", "name": "User", "cat": "General", "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><circle cx=\"32\" cy=\"20\" r=\"12\" fill=\"#0078D4\"/><path d=\"M10 58c0-14 10-24 22-24s22 10 22 24z\" fill=\"#0078D4\"/><\/svg>"}, {"id": "az:laptop", "name": "Client device", "cat": "General", "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect x=\"12\" y=\"12\" width=\"40\" height=\"28\" rx=\"3\" fill=\"#8A8886\"/><rect x=\"16\" y=\"16\" width=\"32\" height=\"20\" fill=\"#50E6FF\"/><path d=\"M4 46h56l-4 6H8z\" fill=\"#605E5C\"/><\/svg>"}, {"id": "az:mobile", "name": "Mobile app", "cat": "General", "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect x=\"18\" y=\"4\" width=\"28\" height=\"56\" rx=\"5\" fill=\"#8A8886\"/><rect x=\"22\" y=\"10\" width=\"20\" height=\"40\" fill=\"#50E6FF\"/><circle cx=\"32\" cy=\"55\" r=\"2\" fill=\"#fff\"/><\/svg>"}, {"id": "az:onprem", "name": "On-premises datacenter", "cat": "General", "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><path d=\"M8 58V24l24-16 24 16v34z\" fill=\"#8A8886\"/><rect x=\"16\" y=\"30\" width=\"32\" height=\"7\" rx=\"1\" fill=\"#fff\"/><rect x=\"16\" y=\"40\" width=\"32\" height=\"7\" rx=\"1\" fill=\"#fff\"/><circle cx=\"42\" cy=\"33.5\" r=\"1.8\" fill=\"#5EA03D\"/><circle cx=\"42\" cy=\"43.5\" r=\"1.8\" fill=\"#5EA03D\"/><\/svg>"}, {"id": "az:cloud", "name": "Cloud or internet", "cat": "General", "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><path d=\"M16 50a14 14 0 01-2-28 20 20 0 0138-3 15 15 0 016 31z\" fill=\"#0078D4\"/><\/svg>"}, {"id": "az:m365", "name": "Microsoft 365 app", "cat": "General", "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect x=\"6\" y=\"6\" width=\"25\" height=\"25\" fill=\"#0078D4\"/><rect x=\"33\" y=\"6\" width=\"25\" height=\"25\" fill=\"#50E6FF\"/><rect x=\"6\" y=\"33\" width=\"25\" height=\"25\" fill=\"#005BA1\"/><rect x=\"33\" y=\"33\" width=\"25\" height=\"25\" fill=\"#0078D4\"/><\/svg>"}, {"id": "az:doc", "name": "Document", "cat": "General", "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><path d=\"M14 4h26l12 12v44H14z\" fill=\"#fff\" stroke=\"#0078D4\" stroke-width=\"3\"/><path d=\"M40 4v12h12\" fill=\"none\" stroke=\"#0078D4\" stroke-width=\"3\"/><path d=\"M21 28h24M21 36h24M21 44h16\" stroke=\"#0078D4\" stroke-width=\"3\"/><\/svg>"}];
+const ICONS = {}, iconImgs = {};
+const svgUrl = svg => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+function registerIcon(d){ if (!d.svg && !d.png) return; ICONS[d.id] = d; d.url = d.svg ? svgUrl(d.svg) : d.png; }
+BUILTIN_ICONS.forEach(registerIcon);
+function iconImg(id){
+  let r = iconImgs[id]; if (r) return r;
+  const def = ICONS[id]; if (!def) return null;
+  r = iconImgs[id] = {img: new Image(), ok: false, bad: false};
+  r.img.onload = () => { r.ok = true; redraw(); scheduleThumb(); };
+  r.img.onerror = () => { r.bad = true; };
+  r.img.src = def.url; return r;
+}
+function iconsReady(list){
+  return Promise.all((list || []).filter(s => s.tool === 'icon').map(s => {
+    const r = iconImg(s.icon); if (!r || r.ok || r.bad) return null;
+    return new Promise(res => { r.img.addEventListener('load', res, {once: true}); r.img.addEventListener('error', res, {once: true}); setTimeout(res, 3000); });
+  }));
+}
+function iconBox(s, W, H){
+  const sz = s.w * W, fs = Math.max(8, sz * .17);
+  let hw = sz / 2;
+  if (s.label){ measureCtx.font = `600 ${fs}px "Segoe UI",system-ui,sans-serif`; hw = Math.max(hw, measureCtx.measureText(s.label).width / 2 + 2); }
+  const top = s.pts[0][1] * H - sz / 2, bottom = s.pts[0][1] * H + sz / 2 + (s.label ? fs * 1.6 : 0);
+  return {x: s.pts[0][0] * W, y: (top + bottom) / 2, hw, hh: (bottom - top) / 2, sz, fs};
+}
+/* ---------- whiteboard / blackboard ---------- */
+const BOARD_THEMES = {light: {bg: '#ffffff', dot: '#c3c7d2', line: '#e3e6ee'}, dark: {bg: '#16181c', dot: '#4b505c', line: '#2b2f37'}};
+let boardInk = null; const inkCache = {};
+const hexRgb = h => { const m = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(String(h).trim()); if (!m) return null; let x = m[1]; if (x.length === 3) x = x.replace(/./g, c => c + c); return [0, 2, 4].map(i => parseInt(x.slice(i, i + 2), 16)); };
+const rgbHex = c => '#' + c.map(v => Math.round(v).toString(16).padStart(2, '0')).join('');
+const relLum = c => { const f = v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }; return .2126 * f(c[0]) + .7152 * f(c[1]) + .0722 * f(c[2]); };
+const contrast = (a, b) => { const x = relLum(a), y = relLum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
+function adaptInk(c){
+  if (!boardInk) return c;
+  const k = boardInk + c; if (inkCache[k]) return inkCache[k];
+  const rgb = hexRgb(c); if (!rgb) return c;
+  const bg = hexRgb(BOARD_THEMES[boardInk].bg), dark = boardInk === 'dark';
+  let out = c;
+  if (contrast(rgb, bg) < (dark ? 4.5 : 1.2)){
+    const neutral = Math.max(...rgb) - Math.min(...rgb) < 40;
+    if (neutral) out = dark ? '#ffffff' : '#111111';
+    else { const t = dark ? [255, 255, 255] : [17, 17, 17]; for (let a = .1; a <= 1.001; a += .1){ const m = rgb.map((v, i) => v + (t[i] - v) * a); if (contrast(m, bg) >= 4.5 || a > .95){ out = rgbHex(m); break; } } }
+  }
+  return inkCache[k] = out;
+}
+function drawBoardStrokes(list, ctx){ const prev = boardInk; boardInk = S.boardTheme; try { for (const s of list) drawStroke(s, ctx, 1, 1); } finally { boardInk = prev; } }
+const STAMP_FONT = '"Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji","Segoe UI Symbol","Segoe UI",system-ui,sans-serif';
+const measureCtx = document.createElement('canvas').getContext('2d');
+function stampBox(s, W, H){
+  const fs = s.w * W; measureCtx.font = `600 ${fs}px ${STAMP_FONT}`;
+  const hw = Math.max(fs * .3, measureCtx.measureText(s.text).width / 2), hh = fs * .6;
+  return {x: s.pts[0][0] * W, y: s.pts[0][1] * H, hw, hh};
+}
+function drawStroke(s, ctx, W, H){
+  if (s.tool === 'icon'){
+    if (!s.pts.length) return;
+    const b = iconBox(s, W, H), cx = s.pts[0][0] * W, cy = s.pts[0][1] * H, r = iconImg(s.icon);
+    ctx.save();
+    if (boardInk === 'dark'){
+      const pd = b.sz * .1, x0 = cx - b.sz / 2 - pd, y0 = cy - b.sz / 2 - pd, w0 = b.sz + 2 * pd, rr = b.sz * .14;
+      ctx.fillStyle = 'rgba(255,255,255,.94)'; ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(x0, y0, w0, w0, rr); else ctx.rect(x0, y0, w0, w0);
+      ctx.fill();
+    }
+    if (r && r.ok){
+      const iw = r.img.naturalWidth || 64, ih = r.img.naturalHeight || 64, k = b.sz / Math.max(iw, ih);
+      ctx.drawImage(r.img, cx - iw * k / 2, cy - ih * k / 2, iw * k, ih * k);
+    } else {
+      ctx.strokeStyle = '#8a8886'; ctx.setLineDash([b.sz / 10, b.sz / 14]); ctx.lineWidth = Math.max(1, b.sz / 30);
+      ctx.strokeRect(cx - b.sz / 2, cy - b.sz / 2, b.sz, b.sz);
+    }
+    if (s.label){
+      ctx.setLineDash([]); ctx.font = `600 ${b.fs}px "Segoe UI",system-ui,sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+      ctx.lineWidth = b.fs / 3.5; ctx.strokeStyle = boardInk === 'dark' ? 'rgba(0,0,0,.85)' : 'rgba(255,255,255,.9)'; ctx.lineJoin = 'round';
+      ctx.strokeText(s.label, cx, cy + b.sz / 2 + b.fs * .35);
+      ctx.fillStyle = boardInk === 'dark' ? '#ffffff' : '#323130'; ctx.fillText(s.label, cx, cy + b.sz / 2 + b.fs * .35);
+    }
+    ctx.restore(); return;
+  }
+  if (s.tool === 'stamp'){
+    if (!s.pts.length || !s.text) return;
+    const fs = s.w * W;
+    ctx.save(); ctx.font = `600 ${fs}px ${STAMP_FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = adaptInk(s.color); ctx.fillText(s.text, s.pts[0][0] * W, s.pts[0][1] * H); ctx.restore();
+    return;
+  }
+  const lw = Math.max(1, s.w * W);
+  const P = s.pts.map(p => [p[0] * W, p[1] * H]);
+  if (!P.length) return;
+  ctx.save();
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = adaptInk(s.color); ctx.lineWidth = lw;
+  if (s.tool === 'hl'){ ctx.globalAlpha = .38; ctx.lineWidth = lw * 2.6; ctx.lineCap = 'square'; }
+  if (s.tool === 'pen' || s.tool === 'hl'){
+    ctx.beginPath(); ctx.moveTo(P[0][0], P[0][1]);
+    if (P.length === 1) ctx.lineTo(P[0][0] + .01, P[0][1]);
+    for (let i = 1; i < P.length - 1; i++){ const mx = (P[i][0] + P[i + 1][0]) / 2, my = (P[i][1] + P[i + 1][1]) / 2; ctx.quadraticCurveTo(P[i][0], P[i][1], mx, my); }
+    if (P.length > 1){ const L = P[P.length - 1]; ctx.lineTo(L[0], L[1]); }
+    ctx.stroke();
+  } else if (P.length > 1){
+    const [a, b] = P;
+    if (s.tool === 'rect') ctx.strokeRect(a[0], a[1], b[0] - a[0], b[1] - a[1]);
+    else if (s.tool === 'ellipse'){ ctx.beginPath(); ctx.ellipse((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, Math.abs(b[0] - a[0]) / 2, Math.abs(b[1] - a[1]) / 2, 0, 0, Math.PI * 2); ctx.stroke(); }
+    else if (s.tool === 'arrow'){
+      const ang = Math.atan2(b[1] - a[1], b[0] - a[0]), hl = Math.max(14, lw * 4);
+      ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]);
+      ctx.moveTo(b[0] - hl * Math.cos(ang - .45), b[1] - hl * Math.sin(ang - .45)); ctx.lineTo(b[0], b[1]);
+      ctx.lineTo(b[0] - hl * Math.cos(ang + .45), b[1] - hl * Math.sin(ang + .45)); ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+function drawLaser(ctx, W, H, u){
+  const now = performance.now();
+  ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.shadowColor = 'rgba(255,0,0,.9)'; ctx.shadowBlur = 14;
+  for (let i = 1; i < laser.length; i++){
+    const a = laser[i - 1], b = laser[i], k = 1 - (now - b.t) / 650;
+    if (k <= 0) continue;
+    ctx.strokeStyle = `rgba(255,45,45,${k})`; ctx.lineWidth = Math.max(2, 9 * k) * u;
+    ctx.beginPath(); ctx.moveTo(a.x * W, a.y * H); ctx.lineTo(b.x * W, b.y * H); ctx.stroke();
+  }
+  if (laserPos && S.tool === 'laser'){
+    ctx.fillStyle = '#ff2a2a'; ctx.beginPath(); ctx.arc(laserPos[0] * W, laserPos[1] * H, 8 * u, 0, Math.PI * 2); ctx.fill();
+    ctx.shadowBlur = 0; ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.beginPath(); ctx.arc(laserPos[0] * W, laserPos[1] * H, 3 * u, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.restore();
+}
+function redraw(){
+  const ctx = dctx;
+  ctx.setTransform(S.dpr, 0, 0, S.dpr, 0, 0); ctx.clearRect(0, 0, S.cssW, S.cssH);
+  let W = S.cssW, H = S.cssH, u = 1;
+  if (isBoard()){ const v = view(); ctx.setTransform(S.dpr * v.z, 0, 0, S.dpr * v.z, S.dpr * v.x, S.dpr * v.y); W = H = 1; u = 1 / v.z; }
+  boardInk = isBoard() ? S.boardTheme : null;
+  for (const s of strokes()) drawStroke(s, ctx, W, H);
+  if (current) drawStroke(current, ctx, W, H);
+  drawLaser(ctx, W, H, u);
+}
+function laserLoop(){ const now = performance.now(); laser = laser.filter(l => now - l.t < 650); redraw(); laserRAF = laser.length ? requestAnimationFrame(laserLoop) : null; }
+function addLaser(p){ laserPos = p; laser.push({x: p[0], y: p[1], t: performance.now()}); if (!laserRAF) laserRAF = requestAnimationFrame(laserLoop); }
+
+function samples(s, W, H){
+  if (s.tool === 'stamp' || s.tool === 'icon'){ const b = s.tool === 'icon' ? iconBox(s, W, H) : stampBox(s, W, H), out = []; for (let i = -2; i <= 2; i++) for (let j = -1; j <= 1; j++) out.push([b.x + i * b.hw / 2, b.y + j * b.hh / 1.5]); return out; }
+  const P = s.pts.map(q => [q[0] * W, q[1] * H]);
+  if (s.tool === 'pen' || s.tool === 'hl' || P.length < 2) return P;
+  const [a, b] = P, out = [], lerp = (p, q, t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
+  if (s.tool === 'rect'){ const c = [a, [b[0], a[1]], b, [a[0], b[1]], a]; for (let i = 0; i < 4; i++) for (let t = 0; t <= 1; t += .04) out.push(lerp(c[i], c[i + 1], t)); }
+  else if (s.tool === 'ellipse'){ const cx = (a[0] + b[0]) / 2, cy = (a[1] + b[1]) / 2, rx = Math.abs(b[0] - a[0]) / 2, ry = Math.abs(b[1] - a[1]) / 2; for (let t = 0; t < Math.PI * 2; t += .06) out.push([cx + rx * Math.cos(t), cy + ry * Math.sin(t)]); }
+  else for (let t = 0; t <= 1; t += .03) out.push(lerp(a, b, t));
+  return out;
+}
+function eraseAt(p){
+  const b = isBoard(), W = b ? 1 : S.cssW, H = b ? 1 : S.cssH, z = b ? view().z : 1;
+  const x = p[0] * W, y = p[1] * H, r = Math.max(12, S.size * 1.5) / z;
+  const list = strokes(), keep = list.filter(s => { const lw = (s.tool === 'stamp' || s.tool === 'icon') ? 0 : s.w * W * (s.tool === 'hl' ? 2.6 : 1) / 2; return !samples(s, W, H).some(q => Math.hypot(q[0] - x, q[1] - y) <= r + lw); });
+  if (keep.length !== list.length){ setStrokes(keep); erasedAny = true; redraw(); }
+}
+function toPt(e){
+  const r = drawC.getBoundingClientRect(), sx = e.clientX - r.left, sy = e.clientY - r.top;
+  if (isBoard()){ const v = view(); return [(sx - v.x) / v.z, (sy - v.y) / v.z]; }
+  return [sx / r.width, sy / r.height];
+}
+drawC.addEventListener('mousedown', e => { if (e.button === 1) e.preventDefault(); });
+drawC.addEventListener('pointerdown', e => {
+  if (e.pointerType === 'mouse' && e.button !== 0 && e.button !== 1) return;
+  drawC.setPointerCapture(e.pointerId);
+  $('emptyHint').hidden = true; $('saveMenu').hidden = true; if (!$('colorPanel').hidden) showColors(false, false);
+  if (S.tool === 'hand' || spaceDown || e.button === 1){ panning = {x: e.clientX, y: e.clientY}; drawC.classList.add('panning'); return; }
+  const p = toPt(e);
+  if (S.tool === 'laser'){ addLaser(p); return; }
+  if (S.tool === 'eraser'){ snapshot(); erasing = true; erasedAny = false; eraseAt(p); return; }
+  if (S.tool === 'icon'){ placeIcon(p); return; }
+  if (S.tool === 'stamp'){ placeStamp(p); return; }
+  current = {tool: S.tool, color: S.color, w: isBoard() ? S.size / view().z : S.size / S.cssW, pts: [p]};
+  if (SHAPES.includes(S.tool)) current.pts.push(p);
+  redraw();
+});
+function centerPt(){
+  if (isBoard()){ const v = view(); return [(S.cssW / 2 - v.x) / v.z, (S.cssH / 2 - v.y) / v.z]; }
+  const r = drawC.getBoundingClientRect(), cx = Math.min(Math.max(innerWidth / 2, r.left), r.right), cy = Math.min(Math.max(innerHeight / 2, r.top), r.bottom);
+  return [(cx - r.left) / r.width, (cy - r.top) / r.height];
+}
+function placeIcon(p){
+  const d = ICONS[S.icon];
+  if (!d){ $('iconPanel').hidden = false; toast('Select an Azure icon first'); return; }
+  snapshot();
+  strokes().push({tool: 'icon', icon: d.id, label: $('ipNames').checked ? d.name : '', color: S.color, w: isBoard() ? S.iconSize / view().z : S.iconSize / S.cssW, pts: [p]});
+  changed(); redraw();
+}
+function placeStamp(p){
+  if (!S.stamp){ $('stampPanel').hidden = false; toast('Select an emoji or symbol, or type some text first'); return; }
+  snapshot();
+  strokes().push({tool: 'stamp', text: S.stamp, color: S.color, w: isBoard() ? S.stampSize / view().z : S.stampSize / S.cssW, pts: [p]});
+  changed(); redraw();
+}
+drawC.addEventListener('pointermove', e => {
+  if (panning){ panBy(e.clientX - panning.x, e.clientY - panning.y); panning.x = e.clientX; panning.y = e.clientY; return; }
+  const p = toPt(e);
+  if (S.tool === 'laser'){ addLaser(p); return; }
+  if (erasing){ eraseAt(p); return; }
+  if (!current) return;
+  if (SHAPES.includes(current.tool)) current.pts[1] = p;
+  else if (e.getCoalescedEvents){ for (const ce of e.getCoalescedEvents()) current.pts.push(toPt(ce)); }
+  else current.pts.push(p);
+  redraw();
+});
+function endStroke(){
+  if (panning){ panning = null; drawC.classList.remove('panning'); return; }
+  if (erasing){ erasing = false; if (!erasedAny){ const h = S.hist[key()]; if (h) h.pop(); } else changed(); return; }
+  if (!current) return;
+  const c = current; current = null;
+  const b = isBoard(), z = b ? view().z : 1, W = b ? 1 : S.cssW, H = b ? 1 : S.cssH;
+  let ok = true;
+  if (SHAPES.includes(c.tool)){ const [p, q] = c.pts; ok = Math.hypot((q[0] - p[0]) * W, (q[1] - p[1]) * H) * z > 4; }
+  if (ok){
+    const f = b ? 10 : 100000;
+    c.pts = c.pts.map(p => [Math.round(p[0] * f) / f, Math.round(p[1] * f) / f]);
+    c.w = Math.round(c.w * (b ? 100 : 1e6)) / (b ? 100 : 1e6);
+    snapshot(); strokes().push(c); changed();
+  }
+  redraw();
+}
+drawC.addEventListener('pointerup', endStroke);
+drawC.addEventListener('pointercancel', endStroke);
+drawC.addEventListener('pointerleave', () => { if (S.tool === 'laser'){ laserPos = null; redraw(); } });
+
+/* tools, colours, size */
+function setTool(t){
+  S.tool = t; drawC.className = 'tool-' + t + (spaceDown ? ' space' : '');
+  document.querySelectorAll('[data-tool]').forEach(b => { b.classList.toggle('active', b.dataset.tool === t); b.setAttribute('aria-pressed', String(b.dataset.tool === t)); });
+  if (t !== 'laser'){ laserPos = null; redraw(); }
+  $('stampPanel').hidden = t !== 'stamp';
+  $('iconPanel').hidden = t !== 'icon';
+  if (t === 'icon'){ $('pagesPanel').hidden = true; buildIconList(); }
+  const tb = document.activeElement && document.activeElement.closest && document.activeElement.closest('#tools [data-tool]');
+  if (tb && tb.dataset.tool === t){ if (t === 'icon') setTimeout(() => $('ipSearch').focus(), 0); else if (t === 'stamp') setTimeout(() => $('spText').focus(), 0); }
+}
+/* ---------- Azure icons: built-in set + imported SVGs (kept in this browser) ---------- */
+S.icon = ''; S.iconSize = 72;
+const IDB = {db: null};
+function idb(){
+  if (IDB.db) return Promise.resolve(IDB.db);
+  return new Promise((res, rej) => {
+    if (!window.indexedDB) return rej(new Error('no storage'));
+    const q = indexedDB.open('trainerPresenterIcons', 1);
+    q.onupgradeneeded = () => q.result.createObjectStore('icons', {keyPath: 'id'});
+    q.onsuccess = () => res(IDB.db = q.result); q.onerror = () => rej(q.error);
+  });
+}
+async function idbTx(mode, fn){ const db = await idb(); return new Promise((res, rej) => { const tx = db.transaction('icons', mode), st = tx.objectStore('icons'); const out = fn(st); tx.oncomplete = () => res(out && out.result); tx.onerror = () => rej(tx.error); }); }
+const importedCount = () => Object.values(ICONS).filter(d => !d.id.startsWith('az:')).length;
+function iconName(fname){
+  return String(fname).split('/').pop().replace(/\.(svg|png)$/i, '').replace(/^\d+[-_ ]*/, '').replace(/^icon[-_]service[-_]/i, '')
+    .replace(/[-_ ](scalable|color|colour|icon|logo|\d+x\d+|\d+px|\d+)$/ig, '').replace(/[-_]+/g, ' ').replace(/\s+/g, ' ').trim() || 'Icon';
+}
+function packName(fname){
+  const n = String(fname).toLowerCase();
+  if (/power|copilot.?studio/.test(n)) return 'Power Platform';
+  if (/dynamics|d365/.test(n)) return 'Dynamics 365';
+  if (/entra/.test(n)) return 'Microsoft Entra';
+  if (/fabric/.test(n)) return 'Microsoft Fabric';
+  if (/365|m365|office/.test(n)) return 'Microsoft 365';
+  if (/azure|public.?service/.test(n)) return 'Azure';
+  return String(fname).replace(/\.zip$/i, '').replace(/[-_]+/g, ' ').trim() || 'Imported';
+}
+const titleCase = t => t.replace(/[-_]+/g, ' ').replace(/\s+/g, ' ').trim().replace(/\b([a-z])/g, (m, c) => c.toUpperCase()).replace(/\bAi\b/g, 'AI').replace(/\bIot\b/g, 'IoT').replace(/\bDevops\b/g, 'DevOps');
+/* read .zip files in the browser (no unzipping needed) */
+function zipEntries(buf){
+  const dv = new DataView(buf); let e = -1;
+  for (let i = buf.byteLength - 22; i >= Math.max(0, buf.byteLength - 65557); i--) if (dv.getUint32(i, true) === 0x06054b50){ e = i; break; }
+  if (e < 0) throw new Error('this is not a .zip file');
+  const n = dv.getUint16(e + 10, true), dec = new TextDecoder(); let off = dv.getUint32(e + 16, true); const out = [];
+  for (let k = 0; k < n && off + 46 <= buf.byteLength; k++){
+    if (dv.getUint32(off, true) !== 0x02014b50) break;
+    const method = dv.getUint16(off + 10, true), csize = dv.getUint32(off + 20, true), nl = dv.getUint16(off + 28, true), el = dv.getUint16(off + 30, true), cl = dv.getUint16(off + 32, true), lho = dv.getUint32(off + 42, true);
+    out.push({name: dec.decode(new Uint8Array(buf, off + 46, nl)), method, csize, lho});
+    off += 46 + nl + el + cl;
+  }
+  return out;
+}
+async function zipRead(buf, en){
+  const dv = new DataView(buf), l = en.lho, start = l + 30 + dv.getUint16(l + 26, true) + dv.getUint16(l + 28, true);
+  const raw = new Uint8Array(buf, start, en.csize);
+  if (en.method === 0) return raw.slice();
+  if (en.method === 8){
+    if (!window.DecompressionStream) throw new Error('please use a recent Edge or Chrome to open .zip packs');
+    return new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+  }
+  return null;
+}
+const bytesToDataUrl = (bytes, type) => new Promise(res => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(new Blob([bytes], {type})); });
+async function collectIconFiles(files){
+  const items = [];
+  async function fromZip(buf, zipLabel, depth){
+    for (const en of zipEntries(buf)){
+      const nm = en.name; if (/(^|\/)(__MACOSX|\._)/.test(nm) || nm.endsWith('/')) continue;
+      if (/\.zip$/i.test(nm) && depth < 2){ const d = await zipRead(buf, en); if (d) await fromZip(d.buffer, zipLabel, depth + 1); continue; }
+      if (!/\.(svg|png)$/i.test(nm) || en.csize > 600000) continue;
+      items.push({path: zipLabel + '/' + nm, pack: packName(zipLabel + ' ' + nm), read: () => zipRead(buf, en)});
+    }
+  }
+  for (const f of files){
+    if (/\.zip$/i.test(f.name)){
+      toast('Opening ' + f.name + '…', 10000);
+      try { await fromZip(await f.arrayBuffer(), f.name.replace(/\.zip$/i, ''), 0); } catch (e) { toast('Could not open ' + f.name + ': ' + e.message, 6000); }
+    } else if (/\.(svg|png)$/i.test(f.name) && f.size < 600000){
+      const path = f.webkitRelativePath || f.name;
+      items.push({path, pack: packName(path), read: async () => new Uint8Array(await f.arrayBuffer())});
+    }
+  }
+  return items;
+}
+async function importIcons(files){
+  const items = await collectIconFiles([...files]);
+  if (!items.length){ toast('No icons found. Select an official icon pack (.zip), SVG files, or a folder of icons.', 6000); return; }
+  const byKey = new Map(), dec = new TextDecoder();
+  let done = 0;
+  for (const it of items){
+    if (++done % 40 === 0) toast('Adding icons… ' + done + ' of ' + items.length, 10000);
+    const parts = it.path.split('/'), file = parts.pop();
+    const generic = /^(icons?|svg|png|scalable|color|colour|\d+x\d+|\d+px|light|dark|.*_icons?_v?\d*)$/i;
+    const folder = [...parts].reverse().find(p => p && !generic.test(p) && packName(p) !== it.pack) || '';
+    const name = iconName(file), isSvg = /\.svg$/i.test(file);
+    const key = (it.pack + '/' + folder + '/' + name).toLowerCase();
+    const prev = byKey.get(key); if (prev && (prev.svg || !isSvg)) continue;
+    let bytes; try { bytes = await it.read(); } catch (_) { continue; } if (!bytes) continue;
+    const d = {id: 'u:' + key, name, cat: it.pack + (folder ? ' · ' + titleCase(folder) : '')};
+    if (isSvg){ const t = dec.decode(bytes); if (!/<svg[\s>]/i.test(t)) continue; d.svg = t; }
+    else d.png = await bytesToDataUrl(bytes, 'image/png');
+    byKey.set(key, d);
+  }
+  const add = [...byKey.values()];
+  if (!add.length){ toast('No usable icons found in that selection', 5000); return; }
+  add.forEach(d => { delete iconImgs[d.id]; registerIcon(d); });
+  try { await idbTx('readwrite', st => { add.forEach(d => st.put({id: d.id, name: d.name, cat: d.cat, svg: d.svg, png: d.png})); }); }
+  catch (e) { toast('Icons added for now, but this browser could not keep them for next time', 5000); }
+  $('ipSearch').value = ''; buildIconList(); redraw();
+  const packs = [...new Set(add.map(d => d.cat.split(' · ')[0]))].join(', ');
+  toast(add.length + ' icon' + (add.length === 1 ? '' : 's') + ' added from ' + packs, 5000);
+}
+async function loadImportedIcons(){
+  try { const all = await idbTx('readonly', st => st.getAll()); (all || []).forEach(registerIcon); if (all && all.length){ redraw(); scheduleThumb(); } } catch (_) {}
+}
+function buildIconList(){
+  const q = $('ipSearch').value.trim().toLowerCase(), box = $('ipList'); box.textContent = '';
+  const all = Object.values(ICONS).filter(d => !q || (d.name + ' ' + d.cat).toLowerCase().includes(q));
+  const imported = all.filter(d => !d.id.startsWith('az:')), builtin = all.filter(d => d.id.startsWith('az:'));
+  const groups = {};
+  for (const d of [...imported, ...builtin]) (groups[d.cat] ||= []).push(d);
+  let shown = 0;
+  for (const [cat, items] of Object.entries(groups)){
+    if (shown >= 240) break;
+    const h = document.createElement('div'); h.className = 'sp-cat'; h.setAttribute('aria-hidden', 'true'); h.textContent = cat + (items.length > 8 ? ' (' + items.length + ')' : ''); box.appendChild(h);
+    const g = document.createElement('div'); g.className = 'ip-grid'; g.setAttribute('role', 'group'); g.setAttribute('aria-label', cat); box.appendChild(g);
+    for (const d of items.slice(0, 240 - shown)){
+      const b = document.createElement('button'); b.type = 'button'; b.title = d.name; b.dataset.icon = d.id; b.setAttribute('aria-pressed', String(d.id === S.icon)); if (d.id === S.icon) b.classList.add('active');
+      const im = document.createElement('img'); im.alt = ''; im.loading = 'lazy'; im.src = d.url;
+      const sp = document.createElement('span'); sp.textContent = d.name;
+      b.append(im, sp); g.appendChild(b); shown++;
+    }
+  }
+  if (!all.length){ const m = document.createElement('div'); m.className = 'muted'; m.style.fontSize = '13px'; m.textContent = 'No icons match "' + q + '"'; box.appendChild(m); }
+  else if (shown < all.length){ const m = document.createElement('div'); m.className = 'muted'; m.style.fontSize = '12px'; m.textContent = 'Showing ' + shown + ' of ' + all.length + ' — type to search'; box.appendChild(m); }
+  $('ipClear').hidden = !importedCount();
+  $('ipCount').textContent = q ? (all.length ? all.length + ' icon' + (all.length === 1 ? '' : 's') + ' found' : 'No icons found') : '';
+}
+$('ipList').addEventListener('click', e => {
+  const b = e.target.closest('button[data-icon]'); if (!b) return;
+  S.icon = b.dataset.icon; iconImg(S.icon);
+  $('ipList').querySelectorAll('button.active').forEach(x => { x.classList.remove('active'); x.setAttribute('aria-pressed', 'false'); }); b.classList.add('active'); b.setAttribute('aria-pressed', 'true');
+  if (S.tool !== 'icon') setTool('icon');
+});
+$('ipSearch').addEventListener('input', buildIconList);
+$('ipSearch').addEventListener('keydown', e => { if (e.key === 'Enter'){ const f = $('ipList').querySelector('button[data-icon]'); if (f){ f.click(); f.focus(); } } });
+document.querySelectorAll('#iconPanel [data-isize]').forEach(b => b.addEventListener('click', () => {
+  S.iconSize = +b.dataset.isize; document.querySelectorAll('#iconPanel [data-isize]').forEach(x => { x.classList.toggle('active', x === b); x.setAttribute('aria-pressed', String(x === b)); });
+}));
+$('ipClose').addEventListener('click', e => { $('iconPanel').hidden = true; if (!e.detail) document.querySelector('[data-tool="icon"]').focus(); });
+$('ipPlace').addEventListener('click', () => { if (S.tool !== 'icon') setTool('icon'); placeIcon(centerPt()); });
+$('ipImport').addEventListener('click', () => $('ipFiles').click());
+$('ipImportDir').addEventListener('click', () => $('ipDir').click());
+$('ipFiles').addEventListener('change', e => { importIcons(e.target.files); e.target.value = ''; });
+$('ipDir').addEventListener('change', e => { importIcons(e.target.files); e.target.value = ''; });
+$('ipClear').addEventListener('click', async () => {
+  if (!confirm('Remove the ' + importedCount() + ' imported icons from this browser?\n\nIcons already placed on pages will show as empty boxes.')) return;
+  Object.keys(ICONS).filter(id => !id.startsWith('az:')).forEach(id => { delete ICONS[id]; delete iconImgs[id]; });
+  try { await idbTx('readwrite', st => { st.clear(); }); } catch (_) {}
+  if (!ICONS[S.icon]) S.icon = '';
+  buildIconList(); redraw(); toast('Imported icons removed');
+});
+loadImportedIcons();
+/* ---------- more colors ---------- */
+function showColors(show, kb){
+  const cp = $('colorPanel'); cp.hidden = !show; $('btnColors').setAttribute('aria-expanded', String(show)); $('btnColors').classList.toggle('active', show);
+  if (show){ $('stampPanel').hidden = true; $('iconPanel').hidden = true; if (kb){ const f = cp.querySelector('button.active[data-pcolor]') || cp.querySelector('[data-pcolor]'); setTimeout(() => f.focus(), 0); } }
+  else if (kb) $('btnColors').focus();
+}
+$('btnColors').addEventListener('click', e => showColors($('colorPanel').hidden, !e.detail));
+$('cpClose').addEventListener('click', e => showColors(false, !e.detail));
+document.querySelectorAll('#colorPanel [data-pcolor]').forEach(b => b.addEventListener('click', e => {
+  setColor(b.dataset.pcolor); toast('Color: ' + b.textContent.trim(), 1500);
+  if (e.detail) showColors(false, false);
+}));
+S.stamp = '👍'; S.stampSize = 56;
+function pickStamp(txt){
+  S.stamp = txt; $('spPreview').textContent = txt.length > 4 ? txt.slice(0, 4) + '…' : txt; $('spPreview').title = txt;
+  const pb = [...document.querySelectorAll('#stampPanel [data-stamp]')].find(b => b.dataset.stamp === txt);
+  $('spPreview').setAttribute('aria-label', 'Selected: ' + (pb ? pb.getAttribute('aria-label') : txt));
+  document.querySelectorAll('#stampPanel [data-stamp]').forEach(b => { b.classList.toggle('active', b.dataset.stamp === txt); b.setAttribute('aria-pressed', String(b.dataset.stamp === txt)); });
+  if (S.tool !== 'stamp') setTool('stamp');
+}
+document.querySelectorAll('#stampPanel [data-stamp]').forEach(b => b.addEventListener('click', () => pickStamp(b.dataset.stamp)));
+document.querySelectorAll('#stampPanel [data-ssize]').forEach(b => b.addEventListener('click', () => {
+  S.stampSize = +b.dataset.ssize; document.querySelectorAll('#stampPanel [data-ssize]').forEach(x => { x.classList.toggle('active', x === b); x.setAttribute('aria-pressed', String(x === b)); });
+}));
+function useText(){ const v = $('spText').value.trim(); if (!v){ toast('Type some text first'); $('spText').focus(); return; } pickStamp(v); toast('Click the page to place your text, or select Place in center'); }
+$('spUse').addEventListener('click', useText);
+$('spText').addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); useText(); } });
+$('spClose').addEventListener('click', e => { $('stampPanel').hidden = true; if (!e.detail) document.querySelector('[data-tool="stamp"]').focus(); });
+$('spPlace').addEventListener('click', () => { if (S.tool !== 'stamp') setTool('stamp'); placeStamp(centerPt()); });
+function setColor(c){
+  S.color = c;
+  document.querySelectorAll('.swatch').forEach(b => b.classList.toggle('active', b.dataset.color === c));
+  document.querySelectorAll('#colorPanel [data-pcolor]').forEach(b => { const on = b.dataset.pcolor === String(c).toLowerCase(); b.classList.toggle('active', on); b.setAttribute('aria-pressed', String(on)); });
+  if (['eraser', 'laser', 'hand'].includes(S.tool)) setTool('pen');
+  paintSize();
+}
+function setSizeVal(v){ S.size = Math.min(40, Math.max(1, Math.round(v) || 1)); $('sizeRange').value = S.size; $('sizeNum').value = S.size; paintSize(); }
+function paintSize(){ const d = $('sizeDot').firstElementChild, px = Math.min(28, Math.max(3, S.size)); d.style.width = d.style.height = px + 'px'; d.style.background = S.color; }
+document.querySelectorAll('[data-tool]').forEach(b => b.addEventListener('click', () => setTool(b.dataset.tool)));
+document.querySelectorAll('.swatch').forEach(b => b.addEventListener('click', () => setColor(b.dataset.color)));
+$('customColor').addEventListener('input', e => setColor(e.target.value));
+$('sizeRange').addEventListener('input', e => setSizeVal(+e.target.value));
+$('sizeNum').addEventListener('change', e => setSizeVal(+e.target.value));
+$('btnUndo').addEventListener('click', undo);
+$('btnRedo').addEventListener('click', redo);
+$('btnClear').addEventListener('click', clearPage);
+
+/* ---------- pages panel ---------- */
+let thumbObs = null, thumbTimer = null;
+function togglePages(force){
+  const p = $('pagesPanel'); p.hidden = force === undefined ? !p.hidden : !force;
+  $('btnPages').classList.toggle('active', !p.hidden);
+  if (!p.hidden) buildThumbs();
+}
+function buildThumbs(){
+  if ($('pagesPanel').hidden) return;
+  const list = $('ppList'); list.innerHTML = '';
+  if (thumbObs) thumbObs.disconnect();
+  $('ppTitle').textContent = isBoard() ? 'Whiteboard pages' : 'PDF pages';
+  $('bgSelect').value = S.bg;
+  thumbObs = new IntersectionObserver(ents => {
+    for (const en of ents) if (en.isIntersecting && !en.target.dataset.done){ en.target.dataset.done = '1'; renderThumb(+en.target.dataset.n, en.target.querySelector('canvas')); }
+  }, {root: list, rootMargin: '300px'});
+  for (let n = 1; n <= total(); n++){
+    const it = document.createElement('button');
+    it.className = 'thumb' + (n === cur() ? ' active' : ''); it.dataset.n = n; it.title = 'Go to page ' + n;
+    const c = document.createElement('canvas'), lab = document.createElement('span'); lab.textContent = n;
+    it.append(c, lab); it.addEventListener('click', () => go(n));
+    list.appendChild(it); thumbObs.observe(it);
+  }
+  const a = list.querySelector('.thumb.active'); if (a) a.scrollIntoView({block: 'nearest'});
+}
+function markActiveThumb(){
+  const items = $('ppList').querySelectorAll('.thumb');
+  if ($('pagesPanel').hidden) return;
+  if (items.length !== total()){ buildThumbs(); return; }
+  items.forEach(it => it.classList.toggle('active', +it.dataset.n === cur()));
+  const a = $('ppList').querySelector('.thumb.active'); if (a) a.scrollIntoView({block: 'nearest'});
+}
+function scheduleThumb(){
+  if ($('pagesPanel').hidden) return;
+  clearTimeout(thumbTimer);
+  thumbTimer = setTimeout(() => { const it = $('ppList').querySelector(`.thumb[data-n="${cur()}"]`); if (it) renderThumb(cur(), it.querySelector('canvas')); }, 400);
+}
+async function renderThumb(n, c){
+  const TW = 360;
+  try {
+    if (isBoard()){
+      const b = S.boards[n - 1]; if (!b) return;
+      c.width = TW; c.height = Math.round(TW * 9 / 16);
+      const ctx = c.getContext('2d'); ctx.fillStyle = BOARD_THEMES[S.boardTheme].bg; ctx.fillRect(0, 0, c.width, c.height);
+      const bb = bbox(b.strokes); if (!bb) return;
+      const pad = 14, z = Math.min((c.width - 2 * pad) / Math.max(bb.w, 1), (c.height - 2 * pad) / Math.max(bb.h, 1), 1.5);
+      ctx.setTransform(z, 0, 0, z, (c.width - bb.w * z) / 2 - bb.x * z, (c.height - bb.h * z) / 2 - bb.y * z);
+      drawBoardStrokes(b.strokes, ctx);
+    } else {
+      const name = S.docName, page = await S.doc.getPage(n), base = page.getViewport({scale: 1});
+      const vp = page.getViewport({scale: TW / base.width});
+      const tmp = document.createElement('canvas'); tmp.width = Math.round(vp.width); tmp.height = Math.round(vp.height);
+      await page.render({canvasContext: tmp.getContext('2d'), viewport: vp}).promise;
+      if (name !== S.docName) return;
+      c.width = tmp.width; c.height = tmp.height; const ctx = c.getContext('2d'); ctx.drawImage(tmp, 0, 0);
+      for (const s of (S.ann[docKey(n)] || [])) drawStroke(s, ctx, c.width, c.height);
+    }
+  } catch (_) {}
+}
+$('btnPages').addEventListener('click', () => togglePages());
+$('ppClose').addEventListener('click', () => togglePages(false));
+$('ppAdd').addEventListener('click', addBoard);
+$('ppDup').addEventListener('click', dupBoard);
+$('ppDel').addEventListener('click', delBoard);
+$('ppFresh').addEventListener('click', freshBoard);
+const MOON = '<svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 019.5 4a8 8 0 1010.5 10.5z"/></svg>', SUN = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
+function setBoardTheme(t, quiet){
+  S.boardTheme = t === 'dark' ? 'dark' : 'light';
+  const dark = S.boardTheme === 'dark', btn = $('btnTheme');
+  document.body.classList.toggle('board-dark', dark);
+  btn.setAttribute('aria-pressed', String(dark));
+  btn.title = dark ? 'Switch to whiteboard (D)' : 'Switch to blackboard (D)';
+  btn.innerHTML = dark ? SUN : MOON;
+  if (!quiet){
+    const rgb = hexRgb(S.color), bg = hexRgb(BOARD_THEMES[S.boardTheme].bg);
+    if (rgb && contrast(rgb, bg) < 3) setColor(dark ? '#ffffff' : '#111111');
+    toast(dark ? 'Blackboard' : 'Whiteboard', 1500);
+  }
+  if (isBoard()){ drawBg(); redraw(); }
+  const pp = $('ppList'); if (pp && !$('pagesPanel').hidden){ pp.querySelectorAll('.thumb').forEach(it => { delete it.dataset.done; }); buildThumbs(); }
+  scheduleSave();
+}
+function toggleBoardTheme(){ if (!isBoard()){ toast('Blackboard and whiteboard apply to whiteboard pages'); return; } setBoardTheme(S.boardTheme === 'dark' ? 'light' : 'dark'); }
+$('btnTheme').addEventListener('click', toggleBoardTheme);
+$('bgSelect').addEventListener('change', e => { S.bg = e.target.value; if (isBoard()) drawBg(); scheduleSave(); });
+
+/* ---------- save / export (no internet needed) ---------- */
+let exporting = false;
+const safeName = t => (t || 'Whiteboard').split('/').pop().replace(/[\\/:*?"<>|]+/g, '_').trim() || 'Whiteboard';
+const stamp = () => { const d = new Date(), z = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}_${z(d.getHours())}${z(d.getMinutes())}`; };
+const range = n => Array.from({length: n}, (_, i) => i + 1);
+
+async function pageCanvas(kind, n){
+  const c = document.createElement('canvas'), ctx = c.getContext('2d');
+  if (kind === 'board'){
+    const b = S.boards[n - 1], bb = bbox(b.strokes);
+    await iconsReady(b.strokes);
+    if (!bb){ c.width = 1920; c.height = 1080; ctx.fillStyle = BOARD_THEMES[S.boardTheme].bg; ctx.fillRect(0, 0, c.width, c.height); return {c, ptW: 960, ptH: 540}; }
+    const pad = 48; let x = bb.x - pad, y = bb.y - pad, w = bb.w + 2 * pad, h = bb.h + 2 * pad;
+    if (w < 1280){ x -= (1280 - w) / 2; w = 1280; }
+    if (h < 720){ y -= (720 - h) / 2; h = 720; }
+    const sc = Math.max(.25, Math.min(2, 4096 / Math.max(w, h)));
+    c.width = Math.round(w * sc); c.height = Math.round(h * sc);
+    ctx.fillStyle = BOARD_THEMES[S.boardTheme].bg; ctx.fillRect(0, 0, c.width, c.height);
+    ctx.setTransform(sc, 0, 0, sc, -x * sc, -y * sc);
+    drawBoardStrokes(b.strokes, ctx);
+    return {c, ptW: w * .75, ptH: h * .75};
+  }
+  const page = await S.doc.getPage(n), base = page.getViewport({scale: 1});
+  const vp = page.getViewport({scale: Math.min(4, 2000 / base.width)});
+  c.width = Math.round(vp.width); c.height = Math.round(vp.height);
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+  await page.render({canvasContext: ctx, viewport: vp}).promise;
+  await iconsReady(S.ann[docKey(n)]);
+  for (const s of (S.ann[docKey(n)] || [])) drawStroke(s, ctx, c.width, c.height);
+  return {c, ptW: base.width, ptH: base.height};
+}
+function dataUrlBlob(u){ const [h, d] = u.split(','), bin = atob(d), a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return new Blob([a], {type: h.slice(5).split(';')[0]}); }
+function shrinkCanvas(c, maxPx){
+  const px = c.width * c.height; if (px <= maxPx) return c;
+  const k = Math.sqrt(maxPx / px), o = document.createElement('canvas');
+  o.width = Math.max(1, Math.floor(c.width * k)); o.height = Math.max(1, Math.floor(c.height * k));
+  const x = o.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, o.width, o.height); x.drawImage(c, 0, 0, o.width, o.height); return o;
+}
+const canvasBlob = (c, type, q) => new Promise((res, rej) => {
+  const viaUrl = () => { try { const u = c.toDataURL(type, q); if (!u || u.length < 30) throw 0; res(dataUrlBlob(u)); } catch (_) { rej(new Error('the page is too large to save as an image')); } };
+  try { c.toBlob(b => b ? res(b) : viaUrl(), type, q); } catch (_) { viaUrl(); }
+});
+
+/* Minimal PDF writer: one JPEG image per page */
+function makePdf(pages){
+  const enc = new TextEncoder(), parts = [], offsets = [];
+  let len = 0;
+  const push = d => { const b = typeof d === 'string' ? enc.encode(d) : d; parts.push(b); len += b.length; };
+  const obj = (id, body) => { offsets[id] = len; push(id + ' 0 obj\n'); for (const b of [].concat(body)) push(b); push('\nendobj\n'); };
+  push('%PDF-1.4\n'); push(new Uint8Array([37, 226, 227, 207, 211, 10]));
+  obj(1, '<< /Type /Catalog /Pages 2 0 R >>');
+  obj(2, `<< /Type /Pages /Kids [${pages.map((_, i) => (3 + 3 * i) + ' 0 R').join(' ')}] /Count ${pages.length} >>`);
+  pages.forEach((p, i) => {
+    const pid = 3 + 3 * i, W = p.ptW.toFixed(2), H = p.ptH.toFixed(2);
+    obj(pid, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /XObject << /Im${i} ${pid + 2} 0 R >> >> /Contents ${pid + 1} 0 R >>`);
+    const cs = `q ${W} 0 0 ${H} 0 0 cm /Im${i} Do Q`;
+    obj(pid + 1, `<< /Length ${cs.length} >>\nstream\n${cs}\nendstream`);
+    obj(pid + 2, [`<< /Type /XObject /Subtype /Image /Width ${p.w} /Height ${p.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${p.jpeg.length} >>\nstream\n`, p.jpeg, '\nendstream']);
+  });
+  const size = 3 + 3 * pages.length, xref = len;
+  let x = `xref\n0 ${size}\n0000000000 65535 f \n`;
+  for (let id = 1; id < size; id++) x += String(offsets[id]).padStart(10, '0') + ' 00000 n \n';
+  push(x); push(`trailer\n<< /Size ${size} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
+  return new Blob(parts, {type: 'application/pdf'});
+}
+const PICK = {
+  pdf: {description: 'PDF document', accept: {'application/pdf': ['.pdf']}},
+  png: {description: 'PNG image', accept: {'image/png': ['.png']}},
+  json: {description: 'Whiteboard file', accept: {'application/json': ['.json']}}
+};
+async function pickTarget(name){
+  if (!window.showSaveFilePicker || inFrame) return {name};
+  try { const handle = await window.showSaveFilePicker({suggestedName: name, types: [PICK[name.split('.').pop()]]}); return {name: handle.name, handle}; }
+  catch (e) { if (e.name === 'AbortError') return null; console.warn('Save dialog not available, downloading instead', e); return {name}; }
+}
+async function writeTarget(t, blob){
+  if (t.handle){
+    try { const w = await t.handle.createWritable(); await w.write(blob); await w.close(); toast('Saved: ' + t.name, 4500); return; }
+    catch (e) { console.warn('Could not write with the save dialog, downloading instead', e); }
+  }
+  const url = URL.createObjectURL(blob), a = document.createElement('a');
+  a.href = url; a.download = t.name; a.style.display = 'none';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+  if (inFrame) { $('frameBanner').hidden = false; toast('Saving is blocked in this preview — open the downloaded app from your computer', 7000); }
+  else toast('Downloaded: ' + t.name + ' — check your Downloads folder', 5000);
+}
+async function doExport(act){
+  $('saveMenu').hidden = true;
+  if (exporting){ toast('Still saving — one moment'); return; }
+  const b = isBoard(), kind = b ? 'board' : 'doc';
+  const base = b ? 'Whiteboard_' + stamp() : safeName(S.docName);
+  let list = [], name, ext = 'pdf';
+  if (act === 'wb-json'){ ext = 'json'; name = 'Whiteboard_' + stamp() + '.whiteboard'; }
+  else if (act === 'png' || act === 'copy' || act === 'pdf-page'){ list = [{kind, n: cur()}]; name = `${base}_page${cur()}`; if (act === 'png') ext = 'png'; }
+  else if (act === 'pdf-all'){ list = range(total()).map(n => ({kind, n})); name = b ? base : base + '_annotated'; }
+  else if (act === 'pdf-drawn'){
+    if (b) return doExport('pdf-all');
+    list = range(S.pages).filter(n => (S.ann[docKey(n)] || []).length).map(n => ({kind: 'doc', n}));
+    if (!list.length){ toast('You have not drawn on any page of this PDF yet'); return; }
+    name = base + '_annotated-pages';
+  }
+  else if (act === 'pdf-board'){ list = range(S.boards.length).map(n => ({kind: 'board', n})); name = 'Whiteboard_' + stamp(); }
+  else return;
+
+  if (act === 'copy'){
+    exporting = true;
+    try {
+      const pc = pageCanvas(kind, cur()).then(r => canvasBlob(shrinkCanvas(r.c, 16e6), 'image/png'));
+      await navigator.clipboard.write([new ClipboardItem({'image/png': pc})]);
+      toast('Page copied — paste it into Teams, PowerPoint or OneNote', 4000);
+    } catch (e) {
+      try { await writeTarget({name: `${base}_page${cur()}.png`}, await canvasBlob(shrinkCanvas((await pageCanvas(kind, cur())).c, 16e6), 'image/png')); toast('Copy is blocked here, so the image was downloaded instead', 5000); }
+      catch (_) { toast('Copy is blocked here — use Save ▸ Image instead', 5000); }
+    }
+    finally { exporting = false; }
+    return;
+  }
+  const target = await pickTarget(name + '.' + ext);
+  if (!target) return;
+  exporting = true;
+  try {
+    let blob;
+    if (ext === 'json'){
+      const used = {};
+      for (const bd of S.boards) for (const st of bd.strokes) if (st.tool === 'icon' && !st.icon.startsWith('az:') && ICONS[st.icon]){ const d = ICONS[st.icon]; used[d.id] = {id: d.id, name: d.name, cat: d.cat, svg: d.svg, png: d.png}; }
+      blob = new Blob([JSON.stringify({app: 'trainer-presenter', version: 2, boards: S.boards, bi: S.bi, bg: S.bg, theme: S.boardTheme, icons: Object.values(used)})], {type: 'application/json'});
+    }
+    else if (ext === 'png'){
+      toast('Preparing image…', 10000);
+      const {c} = await pageCanvas(kind, cur());
+      blob = await canvasBlob(shrinkCanvas(c, 16e6), 'image/png');
+    }
+    else {
+      const pages = [];
+      for (let i = 0; i < list.length; i++){
+        toast(list.length > 1 ? `Preparing page ${i + 1} of ${list.length}…` : 'Preparing PDF…', 10000);
+        const r = await pageCanvas(list[i].kind, list[i].n);
+        const jpeg = new Uint8Array(await (await canvasBlob(r.c, 'image/jpeg', .95)).arrayBuffer());
+        pages.push({jpeg, w: r.c.width, h: r.c.height, ptW: r.ptW, ptH: r.ptH});
+        r.c.width = r.c.height = 0;
+      }
+      blob = makePdf(pages);
+    }
+    await writeTarget(target, blob);
+  } catch (e) { toast('Could not save: ' + (e && e.message || e), 6000); console.error(e); }
+  finally { exporting = false; }
+}
+$('btnSave').addEventListener('click', e => {
+  e.stopPropagation();
+  const m = $('saveMenu'), b = isBoard();
+  $('actAll').firstChild.textContent = b ? 'All whiteboard pages as PDF ' : 'Whole PDF with my drawings ';
+  $('actDrawn').hidden = b; $('actBoard').hidden = b;
+  m.hidden = !m.hidden;
+  $('btnSave').setAttribute('aria-expanded', String(!m.hidden));
+  if (!m.hidden && e.detail === 0){ const f = m.querySelector('button:not([hidden])'); if (f) f.focus(); }
+});
+new MutationObserver(() => $('btnSave').setAttribute('aria-expanded', String(!$('saveMenu').hidden))).observe($('saveMenu'), {attributes: true, attributeFilter: ['hidden']});
+document.querySelectorAll('#saveMenu [data-act]').forEach(btn => btn.addEventListener('click', () => doExport(btn.dataset.act)));
+document.addEventListener('pointerdown', e => { if (!e.target.closest('#saveWrap')) $('saveMenu').hidden = true; });
+
+/* view controls */
+function toggleFull(){ if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => toast('Full screen is not available here')); }
+function toggleUI(){ document.body.classList.toggle('hide-ui'); }
+$('btnFull').addEventListener('click', toggleFull);
+$('btnHideUI').addEventListener('click', toggleUI);
+$('btnShowUI').addEventListener('click', toggleUI);
+$('btnHelp').addEventListener('click', () => { $('help').hidden = false; });
+$('help').addEventListener('click', () => { $('help').hidden = true; });
+$('frameClose').addEventListener('click', () => { $('frameBanner').hidden = true; });
+
+/* ---------- custom timer ---------- */
+const T = {total:600000, remaining:600000, running:false, endAt:0, alarmed:false};
+try{
+  const sv = JSON.parse(localStorage.getItem('trainerPresenterTimer') || '{}');
+  if (sv.total){ T.total = T.remaining = sv.total; }
+  if (sv.label) $('tLabel').value = sv.label;
+  if (sv.sound === false) $('tSound').checked = false;
+}catch(_){}
+function saveT(){ try{ localStorage.setItem('trainerPresenterTimer', JSON.stringify({total:T.total, label:$('tLabel').value, sound:$('tSound').checked})); }catch(_){} }
+function fmt(ms){
+  const over = ms < 0, s = over ? Math.floor(-ms/1000) : Math.ceil(ms/1000);
+  const h=Math.floor(s/3600), m=Math.floor(s%3600/60), sec=s%60;
+  return (over?'+':'') + (h ? h+':'+String(m).padStart(2,'0') : m) + ':' + String(sec).padStart(2,'0');
+}
+function syncInputs(){ $('tMin').value = Math.floor(T.total/60000); $('tSec').value = Math.round(T.total%60000/1000); }
+function setTimer(ms){ T.total=Math.max(1000, ms); T.remaining=T.total; T.running=false; T.alarmed=false; syncInputs(); saveT(); paintTimer(); }
+function toggleTimer(){
+  ensureAudio();
+  if (T.running){ T.remaining = T.endAt - Date.now(); T.running = false; }
+  else { if (T.remaining <= 0){ T.remaining = T.total; T.alarmed = false; } T.endAt = Date.now() + T.remaining; T.running = true; }
+  paintTimer();
+}
+function resetTimer(){ T.running=false; T.remaining=T.total; T.alarmed=false; paintTimer(); }
+function adjust(d){
+  if (T.running) T.endAt += d;
+  T.remaining += d;
+  if (!T.running && T.remaining < 0) T.remaining = 0;
+  T.total = Math.max(1000, T.total + d);
+  if ((T.running ? T.endAt-Date.now() : T.remaining) > 0) T.alarmed = false;
+  paintTimer();
+}
+function paintTimer(){
+  const r = T.running ? T.endAt - Date.now() : T.remaining;
+  const state = (r <= 0 && (T.running || T.alarmed)) ? 'done' : (T.running ? (r <= 60000 ? 'warn' : 'run') : 'idle');
+  const txt = fmt(r);
+  for (const el of [$('tDisplay'), $('btTime'), $('tMini')]){ el.textContent = txt; el.dataset.state = state; }
+  $('tMini').title = ($('tLabel').value.trim() || 'Timer') + ' — expand timer (M)';
+  $('tMini').setAttribute('aria-label', ($('tLabel').value.trim() || 'Timer') + ' ' + txt + (state === 'done' ? ', time is up' : '') + '. Expand timer');
+  $('timerPanel').dataset.state = state; $('bigTimer').dataset.state = state;
+  const pct = Math.max(0, Math.min(1, r / T.total)) * 100;
+  $('tBar').style.width = pct + '%'; $('btBar').style.width = pct + '%';
+  const lbl = $('tLabel').value.trim() || 'Timer';
+  $('tLabelShow').textContent = lbl;
+  $('btLabel').textContent = state === 'done' ? lbl + " — time's up" : lbl;
+  let sub = '';
+  if (state === 'done') sub = 'over time';
+  else if (T.running) sub = 'ends ' + fmtClock(T.endAt);
+  else if (T.remaining > 0 && T.remaining < T.total) sub = 'paused';
+  $('tEnds').textContent = sub;
+  $('btEnds').textContent = state === 'done' ? 'Over time' : (T.running ? 'Back at ' + fmtClock(T.endAt) : (sub === 'paused' ? 'Paused' : ''));
+  const btn = T.running ? 'Pause' : (T.remaining > 0 && T.remaining < T.total ? 'Resume' : 'Start');
+  $('tStart').textContent = btn; $('btStart').textContent = btn;
+}
+let actx = null;
+function ensureAudio(){ try{ actx ||= new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); }catch(_){} }
+function chime(){
+  if (!$('tSound').checked) return; ensureAudio(); if (!actx) return;
+  const t0 = actx.currentTime;
+  [[0,880],[.35,988],[.7,1175],[1.4,880],[1.75,988],[2.1,1175]].forEach(([dt,f])=>{
+    const o=actx.createOscillator(), g=actx.createGain(); o.type='sine'; o.frequency.value=f;
+    g.gain.setValueAtTime(.0001, t0+dt); g.gain.exponentialRampToValueAtTime(.35, t0+dt+.02); g.gain.exponentialRampToValueAtTime(.0001, t0+dt+.5);
+    o.connect(g).connect(actx.destination); o.start(t0+dt); o.stop(t0+dt+.55);
+  });
+}
+function tick(){
+  $('clock').textContent = new Date().toLocaleTimeString([], {hour:'numeric', minute:'2-digit', second:'2-digit'});
+  if (T.running){
+    T.remaining = T.endAt - Date.now();
+    if (T.remaining <= 0 && !T.alarmed){ T.alarmed = true; chime(); toast(($('tLabel').value.trim() || 'Timer') + ": time's up"); }
+  }
+  paintTimer();
+}
+setInterval(tick, 250);
+
+$('tStart').addEventListener('click', toggleTimer);
+$('btStart').addEventListener('click', toggleTimer);
+$('tReset').addEventListener('click', resetTimer);
+$('btReset').addEventListener('click', resetTimer);
+$('tPlus').addEventListener('click', ()=>adjust(60000));
+$('btPlus').addEventListener('click', ()=>adjust(60000));
+$('tMinus').addEventListener('click', ()=>adjust(-60000));
+$('btMinus').addEventListener('click', ()=>adjust(-60000));
+document.querySelectorAll('.presets button').forEach(b=>b.addEventListener('click', ()=>setTimer(+b.dataset.min*60000)));
+$('tSet').addEventListener('click', ()=>{ const m=Math.max(0,parseInt($('tMin').value,10)||0), s=Math.min(59,Math.max(0,parseInt($('tSec').value,10)||0)); setTimer((m*60+s)*1000); });
+$('tUntilBtn').addEventListener('click', ()=>{
+  const v=$('tUntil').value; if(!v){ toast('Pick an end time first'); return; }
+  const [h,m]=v.split(':').map(Number), d=new Date(); d.setHours(h,m,0,0); if (d <= new Date()) d.setDate(d.getDate()+1);
+  setTimer(d - Date.now()); toggleTimer(); toast('Counting down to ' + fmtClock(+d));
+});
+(()=>{ const d=new Date(Date.now()+15*60000); d.setMinutes(Math.ceil(d.getMinutes()/5)*5); $('tUntil').value=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()%60).padStart(2,'0'); })();
+$('tLabel').addEventListener('input', ()=>{ saveT(); paintTimer(); });
+$('tSound').addEventListener('change', saveT);
+function showBig(show){ $('bigTimer').hidden = !show; }
+$('tBig').addEventListener('click', ()=>showBig(true));
+$('btClose').addEventListener('click', ()=>showBig(false));
+$('tpCollapse').addEventListener('click', ()=>$('timerPanel').classList.toggle('collapsed'));
+function setMini(on){
+  const p = $('timerPanel'); p.classList.toggle('mini', on);
+  $('tpMin').title = on ? 'Expand timer (M)' : 'Minimize timer (M)';
+  $('tpMin').setAttribute('aria-label', on ? 'Expand timer' : 'Minimize timer'); $('tpMin').setAttribute('aria-expanded', String(!on));
+  $('tpMin').innerHTML = on ? '<svg viewBox="0 0 24 24"><path d="M5 5h14v14H5z"/></svg>' : '<svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg>';
+  try{ localStorage.setItem('trainerPresenterTimerMini', on ? '1' : '0'); }catch(_){}
+  const r = p.getBoundingClientRect();
+  if (p.style.left && r.right > innerWidth) p.style.left = Math.max(0, innerWidth - r.width - 12) + 'px';
+}
+function toggleMini(){ setMini(!$('timerPanel').classList.contains('mini')); }
+$('tpMin').addEventListener('click', toggleMini);
+$('tMini').addEventListener('click', ()=>{ setMini(false); $('tpMin').focus(); });
+try{ if (localStorage.getItem('trainerPresenterTimerMini') === '1') setMini(true); }catch(_){}
+
+(()=>{
+  const panel=$('timerPanel'), handle=$('tpHandle'); let dx=0, dy=0, dragging=false;
+  handle.addEventListener('pointerdown', e=>{ if(e.target.closest('button, #tMini')) return; dragging=true; const r=panel.getBoundingClientRect(); dx=e.clientX-r.left; dy=e.clientY-r.top; handle.setPointerCapture(e.pointerId); });
+  handle.addEventListener('pointermove', e=>{ if(!dragging) return; panel.style.left=Math.max(0,Math.min(innerWidth-60,e.clientX-dx))+'px'; panel.style.top=Math.max(0,Math.min(innerHeight-40,e.clientY-dy))+'px'; panel.style.right='auto'; });
+  handle.addEventListener('pointerup', ()=>{ dragging=false; });
+})();
+
+/* ---------- keyboard ---------- */
+document.addEventListener('click', e => { const b = e.target.closest('button'); if (b && e.detail) b.blur(); });
+document.addEventListener('keyup', e => { if (e.key === ' ' && spaceDown){ spaceDown = false; drawC.classList.remove('space'); } });
+window.addEventListener('blur', () => { spaceDown = false; drawC.classList.remove('space'); });
+document.addEventListener('keydown', e => {
+  if (!$('help').hidden){ $('help').hidden = true; e.preventDefault(); return; }
+  const tag = (e.target.tagName || '').toLowerCase();
+  if ((e.ctrlKey || e.metaKey) && (e.code === 'KeyS' || e.key.toLowerCase() === 's')){ e.preventDefault(); doExport(e.shiftKey || e.altKey ? 'png' : 'pdf-all'); return; }
+  if (e.key === 'Escape'){
+    const inMenu = e.target.closest && e.target.closest('#saveMenu'), inPanel = e.target.closest && e.target.closest('#stampPanel, #iconPanel, #colorPanel');
+    showBig(false); $('saveMenu').hidden = true; if (inMenu) $('btnSave').focus();
+    if (inPanel && inPanel.id === 'colorPanel'){ showColors(false, true); return; }
+    if (!$('colorPanel').hidden) showColors(false, false);
+    if (inPanel){ inPanel.hidden = true; const t = document.querySelector('[data-tool="' + (inPanel.id === 'iconPanel' ? 'icon' : 'stamp') + '"]'); if (t) t.focus(); }
+    else if (tag === 'input') e.target.blur();
+    return;
+  }
+  if (['input', 'select', 'textarea'].includes(tag)) return;
+  if (e.ctrlKey || e.metaKey){
+    const k = e.key.toLowerCase();
+    if (k === 'z'){ e.preventDefault(); e.shiftKey ? redo() : undo(); }
+    else if (k === 'y'){ e.preventDefault(); redo(); }
+    return;
+  }
+  const colors = [...document.querySelectorAll('.swatch')].map(b => b.dataset.color);
+  switch (e.key){
+    case ' ':
+      e.preventDefault();
+      if (isBoard()){ if (!spaceDown){ spaceDown = true; drawC.classList.add('space'); } }
+      else if (!e.repeat) go(cur() + 1);
+      break;
+    case 'ArrowRight': case 'ArrowDown': case 'PageDown': e.preventDefault(); go(cur() + 1); break;
+    case 'ArrowLeft': case 'ArrowUp': case 'PageUp': e.preventDefault(); go(cur() - 1); break;
+    case 'Home': go(1); break;
+    case 'End': go(total()); break;
+    case 'p': case 'P': setTool('pen'); break;
+    case 'h': case 'H': setTool('hl'); break;
+    case 'r': case 'R': setTool('rect'); break;
+    case 'o': case 'O': setTool('ellipse'); break;
+    case 'a': case 'A': setTool('arrow'); break;
+    case 'l': case 'L': setTool('laser'); break;
+    case 'e': case 'E': setTool('eraser'); break;
+    case 'v': case 'V': setTool('hand'); break;
+    case 'd': case 'D': toggleBoardTheme(); break;
+    case 'k': case 'K': showColors($('colorPanel').hidden, false); break;
+    case 'i': case 'I': if (S.tool === 'icon') $('iconPanel').hidden = !$('iconPanel').hidden; else setTool('icon'); break;
+    case 's': case 'S': if (S.tool === 'stamp') $('stampPanel').hidden = !$('stampPanel').hidden; else setTool('stamp'); break;
+    case 'n': case 'N': if (!S.doc || S.mode === 'board') addBoard(); else { S.mode = 'board'; addBoard(); } break;
+    case 'g': case 'G': togglePages(); break;
+    case '1': case '2': case '3': case '4': case '5': case '6': setColor(colors[+e.key - 1]); break;
+    case '[': setSizeVal(S.size - 1); break;
+    case ']': setSizeVal(S.size + 1); break;
+    case 'c': case 'C': clearPage(); break;
+    case '+': case '=': zoomBy(1.2); break;
+    case '-': case '_': zoomBy(1 / 1.2); break;
+    case '0': fit(); break;
+    case 'f': case 'F': toggleFull(); break;
+    case 'u': case 'U': toggleUI(); break;
+    case 'w': case 'W': toggleBoard(); break;
+    case 't': case 'T': toggleTimer(); break;
+    case 'm': case 'M': toggleMini(); break;
+    case 'b': case 'B': showBig($('bigTimer').hidden); break;
+    case '?': $('help').hidden = false; break;
+  }
+});
+
+/* ---------- start ---------- */
+restore();
+$('bgSelect').value = S.bg;
+/* follow the computer's or the viewer's light/dark mode; the D button still switches any time */
+function hostPrefersDark(){
+  const h = document.documentElement, b = document.body, attrs = [h.getAttribute('data-theme'), h.getAttribute('data-color-scheme'), h.getAttribute('data-mode'), b && b.getAttribute('data-theme')].join(' ').toLowerCase();
+  if (/dark|black|contrast/.test(attrs)) return true;
+  if (/light|white/.test(attrs)) return false;
+  if (/(^|\s)(dark|theme-dark|dark-mode)(\s|$)/i.test(h.className)) return true;
+  if (/(^|\s)(light|theme-light|light-mode)(\s|$)/i.test(h.className)) return false;
+  const cs = (getComputedStyle(h).colorScheme || '').trim();
+  if (cs === 'dark') return true; if (cs === 'light') return false;
+  return !!(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+}
+let lastHost = hostPrefersDark();
+setBoardTheme(S.themeSaved ? S.boardTheme : (lastHost ? 'dark' : 'light'), true);
+function onHostTheme(){ const d = hostPrefersDark(); if (d === lastHost) return; lastHost = d; setBoardTheme(d ? 'dark' : 'light'); }
+try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', onHostTheme); } catch (_) {}
+try { new MutationObserver(onHostTheme).observe(document.documentElement, {attributes: true, attributeFilter: ['class', 'style', 'data-theme', 'data-color-scheme', 'data-mode']}); } catch (_) {}
+if (inFrame) $('frameBanner').hidden = false;
+syncInputs(); setSizeVal(6); setColor('#ffa726'); tick(); render();
+if (!hasPdf) setTimeout(() => toast('The PDF viewer could not load (no internet?). The whiteboard, timer and saving still work.', 6000), 4200);
+})();
+</script>
+</body>
+</html>
